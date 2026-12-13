@@ -4,7 +4,9 @@ An independent third-party [Rho](https://github.com/YuLab-SMU/Rho) plugin (`cola
 
 > **Design philosophy (v0.2.0):** A good Rho plugin should **not** be a self-contained toy IDE trapped inside an iframe. `colab.runtime` owns only what no built-in plugin owns — the remote Google Colab VM lifecycle and CLI bridge — and delegates editing, artifact versioning, tables, charts, images, selections, and spatial sticky notes back to Rho's official plugins.
 >
-> Read the full architectural post-mortem and plugin-authoring lessons in **[DEVLOG.md](DEVLOG.md)** ([中文开发心得 DEVLOG.zh-CN.md](DEVLOG.zh-CN.md)).
+> **New here?** Follow the step-by-step **[User Guide (GUIDE.md)](GUIDE.md)** ([中文用户使用指南 GUIDE.zh-CN.md](GUIDE.zh-CN.md)) to install, authenticate, and run your first multi-pane Colab GPU workflow in 5 minutes.
+>
+> **Building your own Rho plugin?** Read the architectural post-mortem and lessons learned in **[DEVLOG.md](DEVLOG.md)** ([中文开发心得 DEVLOG.zh-CN.md](DEVLOG.zh-CN.md)).
 
 ## How `colab.runtime` cooperates with official Rho plugins
 
