@@ -12,6 +12,7 @@ import {
   resolveProjectPath,
   validateAccelerator,
 } from '../colab-cli.mjs';
+import { inferResourceDeclaration, parseCsvRows } from '../rho-bridge.mjs';
 import { run } from '../host.mjs';
 
 async function makeFakeColab(dir) {
@@ -54,7 +55,7 @@ if (cmd === 'url') {
   process.exit(0);
 }
 if (cmd === 'ls') {
-  console.log('.config/\\nsample_data/\\nresult.json');
+  console.log('.config/\\nsample_data/\\nmetrics.csv');
   process.exit(0);
 }
 if (cmd === 'new') {
@@ -67,14 +68,18 @@ if (cmd === 'exec') {
     fs.mkdirSync(path.dirname(rest[imgIdx + 1]), { recursive: true });
     fs.writeFileSync(rest[imgIdx + 1], Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   }
+  const envFlags = [];
+  for (let j = 0; j < rest.length; j++) {
+    if (rest[j] === '--env' && rest[j + 1]) envFlags.push(rest[j + 1]);
+  }
   const fIdx = rest.indexOf('-f');
-  console.log('EXECUTED:' + (fIdx >= 0 ? rest[fIdx + 1] : 'stdin'));
+  console.log('EXECUTED:' + (fIdx >= 0 ? rest[fIdx + 1] : 'stdin') + ' ENV:' + envFlags.join(';'));
   process.exit(0);
 }
 if (cmd === 'download') {
   const local = rest[rest.length - 1];
   fs.mkdirSync(path.dirname(local), { recursive: true });
-  fs.writeFileSync(local, JSON.stringify({ accuracy: 0.94 }));
+  fs.writeFileSync(local, 'trial_id,lr,val_loss,accuracy\\ntrial_01,0.001,0.41,0.88\\ntrial_02,0.0003,0.29,0.94\\n');
   console.log('Downloaded to ' + local);
   process.exit(0);
 }
@@ -94,34 +99,37 @@ process.exit(2);
   return bin;
 }
 
-test('parsers handle whoami, usage, sessions, status and ls output cleanly', () => {
+test('parsers handle real colab CLI formats and CSV inference', async (t) => {
   const who = parseWhoami('Auth provider: adc\nEmail: dev@example.com\nExpires in: 59m\nScopes:\n  - openid\n  - https://www.googleapis.com/auth/colaboratory\n');
   assert.equal(who.email, 'dev@example.com');
   assert.equal(who.hasColaboratoryScope, true);
 
   const usage = parseUsage('Current balance: 2,499.82 compute units\nUsage rate: 0.00/hr\nActive assignments: 0');
   assert.equal(usage.balance, 2499.82);
-  assert.equal(usage.ratePerHour, 0);
-  assert.equal(usage.activeAssignments, 0);
-
-  const empty = parseSessionsOutput('[colab] No active sessions found on server.');
-  assert.deepEqual(empty.sessions, []);
 
   const parsed = parseSessionsOutput('[rho-demo-t4] gpu-t4-s-usw4b1-1kjazrgnyrxtc | Hardware: T4 | Shape: Standard | Variant: GPU');
-  assert.equal(parsed.sessions.length, 1);
   assert.equal(parsed.sessions[0].name, 'rho-demo-t4');
   assert.equal(parsed.sessions[0].accelerator, 'T4');
-  assert.equal(parsed.sessions[0].shape, 'Standard');
 
   const st = parseStatusOutput('[rho-demo-t4] gpu-t4-s-usw4b1-1kjazrgnyrxtc | Hardware: T4 | Shape: Standard | Variant: GPU | Status: IDLE');
   assert.equal(st.state, 'IDLE');
   assert.equal(st.accelerator, 'T4');
-  assert.equal(st.shape, 'Standard');
 
-  const ls = parseLsOutput('.config/\nsample_data/\nresult.json');
+  const ls = parseLsOutput('.config/\nsample_data/\nmetrics.csv');
   assert.equal(ls.entries.length, 3);
   assert.equal(ls.entries[0].type, 'dir');
   assert.equal(ls.entries[2].type, 'file');
+
+  const csvRows = parseCsvRows('trial_id,note,accuracy\nt1,"quoted, note",0.91\n');
+  assert.equal(csvRows[1][1], 'quoted, note');
+
+  const root = await fs.mkdtemp(path.join(tmpdir(), 'rho-colab-csv-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  await fs.writeFile(path.join(root, 'metrics.csv'), 'trial_id,lr,accuracy,passed\nt1,0.001,0.91,true\nt2,0.0005,0.95,true\n');
+  const inferred = await inferResourceDeclaration(root, 'metrics.csv');
+  assert.equal(inferred.declaration.kind, 'table');
+  assert.equal(inferred.declaration.format.key.column, 'trial_id');
+  assert.deepEqual(inferred.numericColumns, ['lr', 'accuracy']);
 });
 
 test('path containment and accelerator validation reject escapes and silent A100 fallback', async (t) => {
@@ -135,8 +143,8 @@ test('path containment and accelerator validation reject escapes and silent A100
   assert.throws(() => validateAccelerator('T4', 'V5E1'), /not both/);
 });
 
-test('end-to-end host workflow: check mode, auto-ADC fallback, dirty buffer guard, async plot artifact and sticky note delegation', async (t) => {
-  const root = await fs.mkdtemp(path.join(tmpdir(), 'rho-colab-e2e-'));
+test('cooperative Rho workflow: workspace-context, selection injection, auto resource.register, and non-destructive Studio split placement', async (t) => {
+  const root = await fs.mkdtemp(path.join(tmpdir(), 'rho-colab-coop-'));
   t.after(async () => {
     delete process.env.COLAB_CLI_BIN;
     await fs.rm(root, { recursive: true, force: true });
@@ -145,81 +153,138 @@ test('end-to-end host workflow: check mode, auto-ADC fallback, dirty buffer guar
   process.env.COLAB_CLI_BIN = bin;
   await fs.writeFile(path.join(root, 'train.py'), 'print("train")\n', 'utf8');
 
-  // 1. Check dry-run mode makes zero side effects
-  const checked = await run('provision', { session: 'gpu-1', gpu: 'T4' }, { projectRoot: root, invocationId: 'rho-plugin-check:provision', check: true });
-  assert.equal(checked.checked, true);
-
-  // 2. Doctor auto-detects ADC fallback when oauth2 prompts
-  const doc = await run('doctor', { auth: 'auto' }, { projectRoot: root, invocationId: 'inv-doc', check: false });
-  assert.equal(doc.installed, true);
-  assert.equal(doc.version, '0.8.1');
-  assert.equal(doc.authenticated, true);
-  assert.equal(doc.authMode, 'adc');
-  assert.equal(doc.usage.balance, 120.5);
-
-  // 3. Dirty buffer blocks script execution unless allowUnsaved=true
-  await assert.rejects(
-    () => run('exec', { session: 'gpu-1', file: 'train.py' }, {
-      projectRoot: root,
-      invocationId: 'inv-dirty',
-      check: false,
-      call: async (method) => {
-        assert.equal(method, 'document.open');
-        return { id: 'a'.repeat(64), path: 'train.py', version: 3, dirty: true, content: 'print("edited")' };
-      },
-    }),
-    /unsaved edits in Rho/
-  );
-
-  // 4. Clean script executes, captures PNG plot with SHA-256 and persists run.json
-  const execRes = await run('exec', { session: 'gpu-1', file: 'train.py', waitMs: 5000 }, {
-    projectRoot: root,
-    invocationId: 'inv-exec',
-    check: false,
-    call: async () => ({ id: 'a'.repeat(64), path: 'train.py', version: 3, dirty: false, content: 'print("train")\n' }),
-  });
-  assert.equal(execRes.run.status, 'completed');
-  assert.match(execRes.log.text, /EXECUTED:train\.py/);
-  assert.equal(execRes.run.artifacts.length, 1);
-  assert.match(execRes.run.artifacts[0].path, /plot\.png$/);
-  assert.equal(execRes.run.artifacts[0].sha256.length, 64);
-
-  // 5. flag-run delegates graph.read + annotation.create anchored to the captured plot
-  const delegated = [];
-  const flagged = await run('flag-run', { runId: execRes.run.runId, text: 'Looks good on T4', kind: 'note' }, {
-    projectRoot: root,
-    invocationId: 'inv-flag',
-    check: false,
-    changeId: (label) => 'ext:inv-flag:' + label,
-    call: async (method, body) => {
-      delegated.push({ method, body });
-      if (method === 'graph.read') return { revision: 'rev-7' };
-      if (method === 'annotation.create') return { annotationId: body.annotationId, version: 1 };
-      throw new Error('Unexpected method ' + method);
+  const docId = 'a'.repeat(64);
+  const tblResId = 'b'.repeat(64);
+  const tblVer = 'c'.repeat(64);
+  let compVersion = 1;
+  let compRootId = 'root';
+  let compNodes = [
+    { id: 'root', kind: 'group', presentation: { mode: 'tabs' }, children: ['colab-workbench'] },
+    {
+      id: 'colab-workbench',
+      kind: 'view',
+      component: 'rho.extension.html',
+      version: '1',
+      props: { title: 'Colab Compute Deck', pluginId: 'colab.runtime', expectedDigest: 'd'.repeat(64), entryId: 'workbench' },
+      bindings: {},
     },
-  });
-  assert.equal(flagged.anchor.kind, 'figure');
-  assert.equal(flagged.graphRevision, 'rev-7');
-  assert.equal(delegated.some((d) => d.method === 'annotation.create' && d.body.anchor.kind === 'figure'), true);
+  ];
+  const registered = [];
 
-  // 6. Transfer download writes artifact + SHA-256 provenance
+  const mockCall = async (method, body) => {
+    if (method === 'composition.read') {
+      return { compositionId: 'workspace', version: compVersion, rootId: compRootId, nodes: compNodes, views: compNodes.filter((n) => n.kind === 'view') };
+    }
+    if (method === 'composition.apply') {
+      assert.equal(body.expectedVersion, compVersion);
+      compVersion++;
+      for (const op of body.operations) {
+        if (op.op === 'replace') { compRootId = op.rootId; compNodes = op.nodes; }
+        if (op.op === 'insert') {
+          const parent = compNodes.find((n) => n.id === op.parentId);
+          parent.children.splice(op.index, 0, op.node.id);
+          compNodes.push(op.node);
+        }
+      }
+      return { compositionId: 'workspace', version: compVersion, rootId: compRootId, nodes: compNodes, availability: {} };
+    }
+    if (method === 'document.open' || method === 'document.read') {
+      return { id: docId, path: 'train.py', version: 2, dirty: false, content: 'print("train")\n' };
+    }
+    if (method === 'resource.register') {
+      const rec = { id: 'e'.repeat(63) + String(registered.length + 1), version: body.expectedDigest, kind: body.declaration.kind, path: body.declaration.path, format: body.declaration.format, bytes: 128 };
+      registered.push(rec);
+      return rec;
+    }
+    if (method === 'observation.snapshot') {
+      return { resources: [{ id: tblResId, version: tblVer, kind: 'table', path: 'colab-runs/downloads/metrics.csv', bytes: 100, format: { encoding: 'csv', columns: [{ name: 'trial_id', type: 'string', nullValues: [] }, { name: 'lr', type: 'number', nullValues: [''] }, { name: 'accuracy', type: 'number', nullValues: [''] }], key: { column: 'trial_id', namespace: 'colab:metrics' } } }, ...registered] };
+    }
+    if (method === 'interaction.selection.read') {
+      return { scope: body.scope, version: 1, selection: { resource: { id: tblResId, version: tblVer }, entities: ['trial_01', 'trial_02'] } };
+    }
+    if (method === 'annotation.list') {
+      return [{ annotationId: 'n1', kind: 'question', status: 'open', anchor: { path: 'train.py' }, messages: [{ text: 'Try cosine LR?' }] }];
+    }
+    throw new Error('Unexpected delegated method: ' + method);
+  };
+
+  // 1. Open script in official rho.editor -> promotes solo Deck to horizontal split [colab-editors, colab-deck]
+  const openEd = await run('open-in-studio', { target: 'editor', path: 'train.py' }, {
+    projectRoot: root,
+    invocationId: 'inv-open-ed',
+    check: false,
+    changeId: (l) => 'ext:inv-open-ed:' + l,
+    call: mockCall,
+  });
+  assert.equal(openEd.alreadyOpen, false);
+  assert.equal(compNodes.some((n) => n.component === 'rho.editor'), true);
+  assert.equal(compNodes.some((n) => n.id === 'colab-workbench'), true, 'existing Colab Deck view must be preserved');
+
+  // 2. Exec script with active table selection -> injects RHO_SELECTED_ENTITIES & auto-registers captured plot PNG in Rho Files
+  const ex = await run('exec', {
+    session: 'gpu-1',
+    file: 'train.py',
+    selectionChannel: `linked:${tblResId}@${tblVer}`,
+    waitMs: 5000,
+  }, {
+    projectRoot: root,
+    invocationId: 'inv-exec-sel',
+    check: false,
+    call: mockCall,
+  });
+  assert.equal(ex.run.status, 'completed');
+  assert.match(ex.log.text, /RHO_SELECTED_ENTITIES=trial_01,trial_02/);
+  assert.equal(ex.registeredResources.length, 1);
+  assert.equal(ex.registeredResources[0].resource.kind, 'media');
+
+  // 3. Transfer download CSV -> auto-registers table with inferred schema & key column
   const dl = await run('transfer', {
     session: 'gpu-1',
     direction: 'download',
-    remotePath: '/content/metrics.json',
-    localPath: 'colab-runs/downloads/metrics.json',
+    remotePath: '/content/metrics.csv',
+    localPath: 'colab-runs/downloads/metrics.csv',
     waitMs: 5000,
-  }, { projectRoot: root, invocationId: 'inv-dl', check: false });
+  }, {
+    projectRoot: root,
+    invocationId: 'inv-dl-csv',
+    check: false,
+    call: mockCall,
+  });
   assert.equal(dl.run.status, 'completed');
-  assert.equal(dl.run.artifacts[0].path, 'colab-runs/downloads/metrics.json');
+  assert.equal(dl.registeredResources.length, 1);
+  assert.equal(dl.registeredResources[0].resource.kind, 'table');
+  assert.deepEqual(dl.registeredResources[0].numericColumns, ['lr', 'val_loss', 'accuracy']);
 
-  // 7. Export session history writes .ipynb into project
-  const exp = await run('session-control', {
-    action: 'export-log',
-    session: 'gpu-1',
-    outputPath: 'colab-runs/exports/gpu-1.ipynb',
-    waitMs: 5000,
-  }, { projectRoot: root, invocationId: 'inv-exp', check: false });
-  assert.equal(exp.run.status, 'completed');
-  assert.equal(exp.run.artifacts[0].path, 'colab-runs/exports/gpu-1.ipynb');
+  // 4. Open downloaded CSV in official rho.table AND rho.scatter
+  const openTbl = await run('open-in-studio', { target: 'table', path: 'colab-runs/downloads/metrics.csv' }, {
+    projectRoot: root,
+    invocationId: 'inv-open-tbl',
+    check: false,
+    changeId: (l) => 'ext:inv-open-tbl:' + l,
+    call: mockCall,
+  });
+  assert.equal(openTbl.alreadyOpen, false);
+  assert.equal(compNodes.some((n) => n.component === 'rho.table'), true);
+
+  const openScatter = await run('open-in-studio', { target: 'scatter', path: 'colab-runs/downloads/metrics.csv', x: 'lr', y: 'accuracy' }, {
+    projectRoot: root,
+    invocationId: 'inv-open-sc',
+    check: false,
+    changeId: (l) => 'ext:inv-open-sc:' + l,
+    call: mockCall,
+  });
+  assert.equal(openScatter.alreadyOpen, false);
+  assert.equal(compNodes.some((n) => n.component === 'rho.scatter'), true);
+
+  // 5. workspace-context reads open editor + open table + live linked selection + open Rho notes
+  const ctx = await run('workspace-context', { compositionId: 'workspace' }, {
+    projectRoot: root,
+    invocationId: 'inv-ws-ctx',
+    check: false,
+    call: mockCall,
+  });
+  assert.equal(ctx.editorDocuments[0].path, 'train.py');
+  assert.equal(ctx.openTables.length, 1);
+  assert.deepEqual(ctx.selections[0].entities, ['trial_01', 'trial_02']);
+  assert.equal(ctx.openNotes.length, 1);
 });

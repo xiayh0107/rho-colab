@@ -2,13 +2,13 @@
   "apiVersion": 1,
   "id": "colab.runtime",
   "title": "Google Colab Runtime",
-  "description": "Provision, inspect, and run code or scripts on remote Google Colab CPU, GPU, and TPU runtimes from a shared Rho project using google-colab-cli.",
+  "description": "Remote Google Colab CPU/GPU/TPU compute bridge that cooperates with Rho's built-in Documents, Files, Tables, Charts, Media, Selections, and Studio layouts.",
   "host": "host.mjs",
   "operations": [
     {
       "id": "doctor",
       "title": "Check Colab CLI & auth",
-      "description": "Cold-check google-colab-cli availability, non-interactive OAuth2/ADC authentication state, compute-unit balance, and tracked local runs without starting any VM.",
+      "description": "Cold-check google-colab-cli availability, non-interactive OAuth2/ADC auth, compute-unit balance, and tracked local runs without starting any VM.",
       "effect": "read",
       "methods": [],
       "inputSchema": {
@@ -18,6 +18,30 @@
             "type": "string",
             "enum": ["auto", "oauth2", "adc"],
             "default": "auto"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "workspace-context",
+      "title": "Read Studio plugin context",
+      "description": "Read active Rho Studio views (open rho.editor scripts, rho.table/rho.scatter/rho.media panes), live table entity selections, registered Files resources, and open native sticky notes without starting any runtime.",
+      "effect": "read",
+      "methods": [
+        "composition.read",
+        "document.read",
+        "observation.snapshot",
+        "interaction.selection.read",
+        "annotation.list"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "compositionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:@-]{1,128}$",
+            "default": "workspace"
           }
         },
         "additionalProperties": false
@@ -132,10 +156,14 @@
     },
     {
       "id": "exec",
-      "title": "Run code or script on session",
-      "description": "Execute inline Python or a project-relative .py/.ipynb file on an active Colab session. Checks Rho unsaved buffers via document.open before running local scripts, captures plots into colab-runs/, and returns a tracked runId handle.",
+      "title": "Run Rho script or code on Colab",
+      "description": "Execute a Rho Documents script (.py/.ipynb) or inline Python on an active Colab session. Checks unsaved buffers via document.open, optionally injects active Rho table selection entities via RHO_SELECTED_ENTITIES, and auto-registers captured PNG plots in Rho Files.",
       "effect": "native",
-      "methods": ["document.open"],
+      "methods": [
+        "document.open",
+        "resource.register",
+        "interaction.selection.read"
+      ],
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -164,7 +192,17 @@
               "maxLength": 1024
             }
           },
+          "selectionChannel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "Optional Rho shared selection channel (e.g. linked:<id>@<version>) whose selected entity keys are passed to Colab via RHO_SELECTED_ENTITIES."
+          },
           "captureImage": {
+            "type": "boolean",
+            "default": true
+          },
+          "autoRegister": {
             "type": "boolean",
             "default": true
           },
@@ -197,9 +235,12 @@
     {
       "id": "run-ephemeral",
       "title": "Run ephemeral Colab job",
-      "description": "Provision a fresh Colab VM, execute a project-relative Python script with arguments, and automatically tear down the VM unless keep is true. Returns a tracked runId handle.",
+      "description": "Provision a fresh Colab VM, execute a Rho project script with arguments and optional selected Rho table entities, and auto-stop the VM unless keep is true.",
       "effect": "native",
-      "methods": ["document.open"],
+      "methods": [
+        "document.open",
+        "interaction.selection.read"
+      ],
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -245,6 +286,11 @@
               "maxLength": 1024
             }
           },
+          "selectionChannel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
           "timeoutSec": {
             "type": "number",
             "minimum": 0,
@@ -274,7 +320,7 @@
     {
       "id": "read-run",
       "title": "Read tracked run & log",
-      "description": "Cold-read one tracked Colab run record, live runner liveness, bounded output log page, and SHA-256 artifact provenance.",
+      "description": "Cold-read one tracked Colab run record, live runner liveness, bounded output log page, and SHA-256 artifact / Rho resource registrations.",
       "effect": "read",
       "methods": [],
       "inputSchema": {
@@ -333,9 +379,9 @@
     {
       "id": "transfer",
       "title": "Upload or download project file",
-      "description": "Transfer one file between the project folder and a running Colab session. Downloads record SHA-256 provenance beside the run.",
+      "description": "Transfer one file between the Rho project and a Colab session. Downloaded .csv, JSON-rows, .png, .jpg, .svg, and .pdf outputs are automatically registered in Rho Files so Tables, Charts, and Media can open them directly.",
       "effect": "native",
-      "methods": [],
+      "methods": ["resource.register"],
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -353,13 +399,22 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 512,
-            "examples": ["colab-runs/downloads/metrics.json"]
+            "examples": ["colab-runs/downloads/metrics.csv"]
           },
           "remotePath": {
             "type": "string",
             "minLength": 1,
             "maxLength": 512,
-            "examples": ["/content/metrics.json"]
+            "examples": ["/content/metrics.csv"]
+          },
+          "autoRegister": {
+            "type": "boolean",
+            "default": true
+          },
+          "keyColumn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           },
           "auth": {
             "type": "string",
@@ -374,6 +429,95 @@
           }
         },
         "required": ["session", "direction", "localPath", "remotePath"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "register-artifact",
+      "title": "Register artifact in Rho Files",
+      "description": "Register a project-relative Colab output (.csv, JSON rows, .png, .jpg, .svg, or .pdf) in Rho Files at its exact SHA-256 digest so official Tables, Charts, Media, and data.compare can consume it.",
+      "effect": "native",
+      "methods": ["resource.register"],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "examples": ["colab-runs/downloads/metrics.csv"]
+          },
+          "keyColumn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "namespace": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "open-in-studio",
+      "title": "Open in official Rho Studio view",
+      "description": "Open a Colab script or registered Colab output in Rho's official rho.editor, rho.table (AG Grid), rho.media, or rho.scatter view alongside the Colab Deck using conditional composition.apply without discarding existing panes.",
+      "effect": "native",
+      "methods": [
+        "composition.read",
+        "composition.apply",
+        "document.open",
+        "resource.register"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": ["editor", "table", "media", "scatter"],
+            "default": "table"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "examples": ["colab-runs/downloads/metrics.csv"]
+          },
+          "resource": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "version": { "type": "string", "minLength": 1 }
+            },
+            "required": ["id", "version"],
+            "additionalProperties": false
+          },
+          "x": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "y": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "compositionId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:@-]{1,128}$",
+            "default": "workspace"
+          }
+        },
+        "required": ["target"],
         "additionalProperties": false
       }
     },
@@ -458,7 +602,7 @@
     {
       "id": "flag-run",
       "title": "Pin sticky note on run",
-      "description": "Create a shared Rho sticky note anchored to a Colab run's captured plot, script, or run manifest so both people and Agents can continue from the same observation.",
+      "description": "Create a shared Rho sticky note anchored to a Colab run's captured plot, script, or run manifest for Agent-to-human handoffs.",
       "effect": "native",
       "methods": ["document.open", "annotation.create", "graph.read"],
       "inputSchema": {
@@ -489,14 +633,14 @@
   "skills": [
     {
       "id": "colab-guide",
-      "title": "Operate Google Colab from Rho",
+      "title": "Operate Google Colab with Rho plugins",
       "file": "SKILL.md"
     }
   ],
   "views": [
     {
       "id": "workbench",
-      "title": "Colab Runtime",
+      "title": "Colab Compute Deck",
       "file": "view.html"
     }
   ]

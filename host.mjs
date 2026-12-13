@@ -11,7 +11,6 @@ import {
   buildEnvFlags,
   extractColabUrl,
   findColabBinary,
-  isInteractiveAuthPrompt,
   isPidAlive,
   listTrackedRuns,
   makeRunId,
@@ -28,6 +27,12 @@ import {
   validateAccelerator,
   validateSessionName,
 } from './colab-cli.mjs';
+import {
+  buildOfficialViewNode,
+  openOfficialViewInStudio,
+  readWorkspaceContext,
+  registerArtifactInRho,
+} from './rho-bridge.mjs';
 
 const RUNNER_PATH = fileURLToPath(new URL('./runner.mjs', import.meta.url));
 
@@ -96,6 +101,7 @@ async function launchDetachedRun({ projectRoot, binary, args, stdinText, watchOu
       signal: null,
       truncated: false,
       artifacts: [],
+      registeredResources: [],
     }, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
   } catch (err) {
     if (err?.code !== 'EEXIST') throw err;
@@ -115,9 +121,9 @@ async function checkDirtyBuffer(context, relativePath, allowUnsaved) {
   try {
     const doc = await context.call('document.open', { path: relativePath });
     if (doc?.dirty && !allowUnsaved) {
-      throw new Error(`"${relativePath}" has unsaved edits in Rho (buffer version ${doc.version}). Save it in Rho first, or re-submit with allowUnsaved: true to run the current disk copy.`);
+      throw new Error(`"${relativePath}" has unsaved edits in Rho (buffer version ${doc.version}). Save it in Rho Editor first, or re-submit with allowUnsaved: true to run the current disk copy.`);
     }
-    return { checked: true, dirty: Boolean(doc?.dirty), version: doc?.version ?? null };
+    return { checked: true, dirty: Boolean(doc?.dirty), version: doc?.version ?? null, documentId: doc?.id ?? null };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes('has unsaved edits in Rho')) throw error;
@@ -125,14 +131,68 @@ async function checkDirtyBuffer(context, relativePath, allowUnsaved) {
   }
 }
 
+async function resolveSelectionEnv(context, selectionChannel) {
+  if (!selectionChannel) return { env: {}, selection: null };
+  const scope = selectionChannel === 'caller'
+    ? { kind: 'caller' }
+    : { kind: 'shared', id: selectionChannel };
+  try {
+    const res = await context.call('interaction.selection.read', { scope });
+    const entities = res?.selection?.entities;
+    const resource = res?.selection?.resource;
+    if (Array.isArray(entities) && entities.length > 0) {
+      const env = {
+        RHO_SELECTED_ENTITIES: entities.slice(0, 128).join(','),
+      };
+      if (resource?.id && resource?.version) {
+        env.RHO_SELECTED_RESOURCE = `${resource.id}@${resource.version}`;
+      }
+      return {
+        env,
+        selection: { scope: selectionChannel, resource: resource ?? null, count: entities.length, entities: entities.slice(0, 32) },
+      };
+    }
+    return { env: {}, selection: { scope: selectionChannel, count: 0, entities: [] } };
+  } catch (error) {
+    return { env: {}, selection: { scope: selectionChannel, error: error instanceof Error ? error.message : String(error) } };
+  }
+}
+
+async function autoRegisterRunArtifacts(context, projectRoot, latest, options = {}) {
+  if (latest.run.status !== 'completed' || !Array.isArray(latest.run.artifacts) || !latest.run.artifacts.length) {
+    return [];
+  }
+  const registered = [];
+  for (const art of latest.run.artifacts) {
+    if (!/\.(png|jpg|jpeg|svg|pdf|csv|json)$/i.test(art.path)) continue;
+    try {
+      const reg = await registerArtifactInRho(context, projectRoot, art.path, options);
+      registered.push(reg);
+    } catch {
+      // Non-tabular JSON or unsupported artifact stays an ordinary project file
+    }
+  }
+  if (registered.length) {
+    latest.run.registeredResources = registered.map((r) => ({
+      id: r.resource.id,
+      version: r.resource.version,
+      kind: r.resource.kind,
+      path: r.resource.path,
+      numericColumns: r.numericColumns,
+      rowCount: r.rowCount,
+    }));
+    const manifestFull = path.join(projectRoot, latest.manifestPath);
+    await atomicWriteJson(manifestFull, latest.run).catch(() => {});
+  }
+  return registered;
+}
+
 export async function run(operation, input = {}, context = {}) {
   const projectRoot = context.projectRoot || process.cwd();
   const check = isCheckMode(context);
 
   if (operation === 'doctor') {
-    if (check) {
-      return { checked: true, operation, auth: input.auth ?? 'auto' };
-    }
+    if (check) return { checked: true, operation, auth: input.auth ?? 'auto' };
     const binary = await findColabBinary();
     const localSessions = await readLocalColabSessionsFile();
     const runs = await listTrackedRuns(projectRoot, 10);
@@ -173,10 +233,14 @@ export async function run(operation, input = {}, context = {}) {
     };
   }
 
+  if (operation === 'workspace-context') {
+    const compositionId = input.compositionId || 'workspace';
+    if (check) return { checked: true, operation, compositionId };
+    return readWorkspaceContext(context, compositionId);
+  }
+
   if (operation === 'sessions') {
-    if (check) {
-      return { checked: true, operation, auth: input.auth ?? 'auto' };
-    }
+    if (check) return { checked: true, operation, auth: input.auth ?? 'auto' };
     const localSessions = await readLocalColabSessionsFile();
     const runs = await listTrackedRuns(projectRoot, input.runLimit ?? 20);
     const binary = await findColabBinary();
@@ -234,9 +298,7 @@ export async function run(operation, input = {}, context = {}) {
   if (operation === 'status') {
     const session = validateSessionName(input.session);
     const remotePath = input.remotePath ? sanitizeRemotePath(input.remotePath) : 'content';
-    if (check) {
-      return { checked: true, operation, session, remotePath };
-    }
+    if (check) return { checked: true, operation, session, remotePath };
     const { binary, authMode } = await requireReadyCli(input.auth, projectRoot);
     const statusRes = await runColabCommand(binary, buildColabArgs(authMode, ['status', '-s', session]), { cwd: projectRoot, timeoutMs: 14000 });
     const parsedStatus = parseStatusOutput(`${statusRes.stdout}\n${statusRes.stderr}`);
@@ -270,9 +332,7 @@ export async function run(operation, input = {}, context = {}) {
     if (input.gpu) subArgs.push('--gpu', input.gpu);
     if (input.tpu) subArgs.push('--tpu', input.tpu);
     if (input.highMem) subArgs.push('--high-mem');
-    if (check) {
-      return { checked: true, operation, session, args: subArgs };
-    }
+    if (check) return { checked: true, operation, session, args: subArgs };
     const { binary, authMode } = await requireReadyCli(input.auth, projectRoot);
     const runId = makeRunId('provision', context.invocationId || session);
     const result = await launchDetachedRun({
@@ -302,14 +362,18 @@ export async function run(operation, input = {}, context = {}) {
 
   if (operation === 'exec') {
     const session = validateSessionName(input.session);
-    const envFlags = buildEnvFlags(input.env);
+    const userEnvFlags = buildEnvFlags(input.env);
     if (check) {
-      return { checked: true, operation, session, hasFile: Boolean(input.file), hasCode: Boolean(input.code), envCount: envFlags.length / 2 };
+      return { checked: true, operation, session, hasFile: Boolean(input.file), hasCode: Boolean(input.code), envCount: userEnvFlags.length / 2 };
     }
     if ((!input.file && !input.code) || (input.file && input.code)) {
       throw new Error('Provide exactly one of `file` (project-relative .py/.ipynb) or `code` (inline Python).');
     }
     const { binary, authMode } = await requireReadyCli(input.auth, projectRoot);
+    const selectionPayload = await resolveSelectionEnv(context, input.selectionChannel);
+    const combinedEnv = { ...selectionPayload.env, ...(input.env ?? {}) };
+    const envFlags = buildEnvFlags(combinedEnv);
+
     const runId = makeRunId('exec', context.invocationId || session);
     const subArgs = ['exec', '-s', session];
     const watchOutputs = [];
@@ -352,6 +416,7 @@ export async function run(operation, input = {}, context = {}) {
         file: resolvedFile?.relative ?? null,
         inlinePreview: input.code ? String(input.code).slice(0, 160) : null,
         outputImage: outputImageRel,
+        selectedEntities: selectionPayload.selection?.entities ?? [],
         timeoutSec,
         auth: authMode,
         invocationId: context.invocationId ?? null,
@@ -359,19 +424,33 @@ export async function run(operation, input = {}, context = {}) {
       },
       waitMs: input.waitMs ?? 10000,
     });
-    return { ...result, authMode, bufferCheck };
+
+    const registeredResources = input.autoRegister !== false
+      ? await autoRegisterRunArtifacts(context, projectRoot, result)
+      : [];
+
+    return {
+      ...result,
+      authMode,
+      bufferCheck,
+      selection: selectionPayload.selection,
+      registeredResources,
+    };
   }
 
   if (operation === 'run-ephemeral') {
     validateAccelerator(input.gpu, input.tpu);
     if (input.session) validateSessionName(input.session);
-    const envFlags = buildEnvFlags(input.env);
+    buildEnvFlags(input.env);
     if (check) {
       return { checked: true, operation, file: input.file, gpu: input.gpu ?? null, tpu: input.tpu ?? null };
     }
     const resolvedFile = await resolveProjectPath(projectRoot, input.file, { mustExist: true });
     const bufferCheck = await checkDirtyBuffer(context, resolvedFile.relative, Boolean(input.allowUnsaved));
     const { binary, authMode } = await requireReadyCli(input.auth, projectRoot);
+    const selectionPayload = await resolveSelectionEnv(context, input.selectionChannel);
+    const envFlags = buildEnvFlags({ ...selectionPayload.env, ...(input.env ?? {}) });
+
     const runId = makeRunId('run', context.invocationId || resolvedFile.relative);
     const subArgs = ['run'];
     if (input.session) subArgs.push('-s', input.session);
@@ -397,6 +476,7 @@ export async function run(operation, input = {}, context = {}) {
         keep: Boolean(input.keep),
         file: resolvedFile.relative,
         args: input.args ?? [],
+        selectedEntities: selectionPayload.selection?.entities ?? [],
         timeoutSec,
         auth: authMode,
         invocationId: context.invocationId ?? null,
@@ -404,22 +484,18 @@ export async function run(operation, input = {}, context = {}) {
       },
       waitMs: input.waitMs ?? 5000,
     });
-    return { ...result, authMode, bufferCheck };
+    return { ...result, authMode, bufferCheck, selection: selectionPayload.selection };
   }
 
   if (operation === 'read-run') {
-    if (check) {
-      return { checked: true, operation, runId: input.runId };
-    }
+    if (check) return { checked: true, operation, runId: input.runId };
     return readTrackedRun(projectRoot, input.runId, input.offset ?? 0, input.maxBytes ?? 32768);
   }
 
   if (operation === 'files') {
     const session = validateSessionName(input.session);
     const remotePath = input.remotePath ? sanitizeRemotePath(input.remotePath) : 'content';
-    if (check) {
-      return { checked: true, operation, session, remotePath };
-    }
+    if (check) return { checked: true, operation, session, remotePath };
     const { binary, authMode } = await requireReadyCli(input.auth, projectRoot);
     const res = await runColabCommand(binary, buildColabArgs(authMode, ['ls', '-s', session, remotePath]), { cwd: projectRoot, timeoutMs: 14000 });
     const parsed = parseLsOutput(res.stdout);
@@ -467,23 +543,71 @@ export async function run(operation, input = {}, context = {}) {
       },
       waitMs: input.waitMs ?? 12000,
     });
-    return { ...result, authMode };
+
+    const registeredResources = !isUpload && input.autoRegister !== false
+      ? await autoRegisterRunArtifacts(context, projectRoot, result, { keyColumn: input.keyColumn })
+      : [];
+
+    return { ...result, authMode, registeredResources };
+  }
+
+  if (operation === 'register-artifact') {
+    if (check) return { checked: true, operation, path: input.path };
+    return registerArtifactInRho(context, projectRoot, input.path, {
+      keyColumn: input.keyColumn,
+      namespace: input.namespace,
+    });
+  }
+
+  if (operation === 'open-in-studio') {
+    const target = input.target;
+    const compositionId = input.compositionId || 'workspace';
+    if (check) return { checked: true, operation, target, path: input.path ?? null, compositionId };
+
+    if (target === 'editor') {
+      if (!input.path) throw new Error('Opening rho.editor requires a project-relative `path`.');
+      const resolved = await resolveProjectPath(projectRoot, input.path, { mustExist: true });
+      const doc = await context.call('document.open', { path: resolved.relative });
+      const built = buildOfficialViewNode({ target: 'editor', document: doc, title: input.title });
+      const placed = await openOfficialViewInStudio(context, { compositionId, ...built });
+      return { target, document: { id: doc.id, path: doc.path, version: doc.version, dirty: doc.dirty }, ...placed };
+    }
+
+    let resource = input.resource ? { ...input.resource, path: input.path || input.resource.id } : null;
+    let numericColumns = [];
+    if (!resource) {
+      if (!input.path) throw new Error(`Opening rho.${target} requires either \`path\` or \`resource\`.`);
+      const registered = await registerArtifactInRho(context, projectRoot, input.path);
+      resource = registered.resource;
+      numericColumns = registered.numericColumns;
+    }
+
+    let x = input.x;
+    let y = input.y;
+    if (target === 'scatter') {
+      if ((!x || !y) && numericColumns.length >= 2) {
+        x = x || numericColumns[0];
+        y = y || numericColumns[1];
+      }
+      if (!x || !y) {
+        throw new Error('Opening rho.scatter requires two numeric column names (`x` and `y`).');
+      }
+    }
+
+    const built = buildOfficialViewNode({ target, resource, x, y, title: input.title });
+    const placed = await openOfficialViewInStudio(context, { compositionId, ...built });
+    return { target, resource, ...(target === 'scatter' ? { x, y } : {}), ...placed };
   }
 
   if (operation === 'session-control') {
     const action = input.action;
-    if (check) {
-      return { checked: true, operation, action, session: input.session ?? null };
-    }
+    if (check) return { checked: true, operation, action, session: input.session ?? null };
     const { binary, authMode } = await requireReadyCli(input.auth, projectRoot);
 
     if (action === 'stop') {
       const subArgs = ['stop'];
-      if (input.all) {
-        subArgs.push('--all');
-      } else {
-        subArgs.push('-s', validateSessionName(input.session));
-      }
+      if (input.all) subArgs.push('--all');
+      else subArgs.push('-s', validateSessionName(input.session));
       const res = await runColabCommand(binary, buildColabArgs(authMode, subArgs), { cwd: projectRoot, timeoutMs: 18000 });
       return {
         action,
@@ -498,13 +622,7 @@ export async function run(operation, input = {}, context = {}) {
 
     if (action === 'restart-kernel') {
       const res = await runColabCommand(binary, buildColabArgs(authMode, ['restart-kernel', '-s', session]), { cwd: projectRoot, timeoutMs: 18000 });
-      return {
-        action,
-        session,
-        authMode,
-        ok: res.code === 0,
-        output: `${res.stdout}\n${res.stderr}`.trim(),
-      };
+      return { action, session, authMode, ok: res.code === 0, output: `${res.stdout}\n${res.stderr}`.trim() };
     }
 
     if (action === 'install') {
@@ -568,9 +686,7 @@ export async function run(operation, input = {}, context = {}) {
   }
 
   if (operation === 'stop-run') {
-    if (check) {
-      return { checked: true, operation, runId: input.runId };
-    }
+    if (check) return { checked: true, operation, runId: input.runId };
     const { run: record } = await readTrackedRun(projectRoot, input.runId, 0, 256);
     if (record.status !== 'running' || !isPidAlive(record.pid)) {
       return {
@@ -594,16 +710,14 @@ export async function run(operation, input = {}, context = {}) {
   }
 
   if (operation === 'flag-run') {
-    if (check) {
-      return { checked: true, operation, runId: input.runId, kind: input.kind ?? 'note' };
-    }
+    if (check) return { checked: true, operation, runId: input.runId, kind: input.kind ?? 'note' };
     const { run: record, manifestPath } = await readTrackedRun(projectRoot, input.runId, 0, 1024);
     let graphRevision = null;
     try {
       const overview = await context.call('graph.read', { mode: 'overview' });
       graphRevision = overview?.revision ?? null;
     } catch {
-      // graph.read is optional enrichment
+      // optional enrichment
     }
 
     const imageArtifact = (record.artifacts || []).find((a) => /\.(png|jpg|jpeg|webp|svg)$/i.test(a.path) && /^[a-f0-9]{64}$/.test(a.sha256 || ''));

@@ -1,7 +1,7 @@
 {
   "name": "rho-plugin-colab",
-  "version": "0.1.0",
-  "description": "Connect Google Colab CPU, GPU, and TPU runtimes to a Rho workspace via google-colab-cli.",
+  "version": "0.2.0",
+  "description": "Cooperative third-party Rho plugin connecting official Documents, Files, Tables, Charts, Media, and Studio views to remote Google Colab CPU, GPU, and TPU runtimes via google-colab-cli.",
   "type": "module",
   "license": "MIT",
   "author": "Yonghe Xia <xiayonghe@westlake.edu.cn>",
@@ -31,9 +31,12 @@
     "host.mjs",
     "runner.mjs",
     "colab-cli.mjs",
+    "rho-bridge.mjs",
     "view.html",
     "SKILL.md",
     "README.md",
+    "DEVLOG.md",
+    "DEVLOG.zh-CN.md",
     "LICENSE"
   ],
   "scripts": {

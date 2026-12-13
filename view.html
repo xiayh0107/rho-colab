@@ -3,59 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Google Colab Runtime</title>
+  <title>Colab Compute Deck</title>
   <style>
     :root {
       color-scheme: light dark;
       --bg: #ffffff;
-      --surface: #f7f8f7;
-      --surface-2: #eff2f0;
-      --ink: #1d2724;
-      --muted: #5c6a65;
-      --line: #dde3e0;
-      --line-strong: #c4cec9;
+      --surface: #f6f8f7;
+      --surface-2: #edf1ef;
+      --ink: #1c2623;
+      --muted: #5c6b66;
+      --line: #dde4e0;
+      --line-strong: #c3cec8;
       --accent: #1d6b52;
       --accent-hover: #175742;
-      --accent-soft: #e4f2ec;
+      --accent-soft: #e3f2ec;
       --accent-ink: #ffffff;
       --warn: #9a5b13;
-      --warn-soft: #fdf3e3;
+      --warn-soft: #fdf2e0;
       --danger: #b43c35;
       --danger-soft: #fbeceb;
-      --code-bg: #161d1b;
-      --code-ink: #e4ece9;
-      --radius: 10px;
-      --radius-sm: 7px;
+      --code-bg: #151c1a;
+      --code-ink: #e4edea;
+      --radius: 9px;
+      --radius-sm: 6px;
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #151918;
-        --surface: #1c2220;
-        --surface-2: #242b29;
+        --bg: #141918;
+        --surface: #1b2220;
+        --surface-2: #242d2a;
         --ink: #e8eeec;
-        --muted: #9aa8a3;
-        --line: #2c3532;
-        --line-strong: #3d4945;
+        --muted: #98a8a3;
+        --line: #2a3431;
+        --line-strong: #3b4844;
         --accent: #38a67f;
         --accent-hover: #46ba91;
-        --accent-soft: #1a352c;
-        --accent-ink: #0c1713;
+        --accent-soft: #18342b;
+        --accent-ink: #0b1612;
         --warn: #ebb25c;
-        --warn-soft: #312615;
+        --warn-soft: #312514;
         --danger: #eb726a;
         --danger-soft: #381e1d;
-        --code-bg: #0f1312;
-        --code-ink: #dfe9e5;
+        --code-bg: #0e1211;
+        --code-ink: #dce7e3;
       }
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     body {
       margin: 0;
-      padding: 14px 16px 18px;
-      font: 13.5px/1.45 var(--sans);
+      padding: 12px 14px 16px;
+      font: 13px/1.45 var(--sans);
       color: var(--ink);
       background: var(--bg);
     }
@@ -63,45 +63,34 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
       flex-wrap: wrap;
-      padding-bottom: 12px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--line);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .mark {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
       background: var(--accent-soft);
       color: var(--accent);
       display: grid;
       place-items: center;
       font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.02em;
+      font-size: 13px;
       flex: none;
     }
-    h1 { margin: 0; font-size: 15.5px; font-weight: 650; letter-spacing: -0.01em; }
-    .subtitle { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    h1 { margin: 0; font-size: 14.5px; font-weight: 650; }
+    .subtitle { margin: 0; font-size: 11.5px; color: var(--muted); }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
+      gap: 5px;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11.5px;
       background: var(--surface);
       border: 1px solid var(--line);
       color: var(--ink);
@@ -109,147 +98,111 @@
     .pill.ok { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 500; }
     .pill.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); font-weight: 500; }
     .pill.err { background: var(--danger-soft); border-color: transparent; color: var(--danger); font-weight: 500; }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: currentColor;
-      flex: none;
-    }
-    button, input, select, textarea {
+    .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; flex: none; }
+    button, input, select {
       font: inherit;
       color: var(--ink);
       background: var(--bg);
       border: 1px solid var(--line-strong);
       border-radius: var(--radius-sm);
     }
-    input, select, textarea {
-      padding: 6px 9px;
-      min-width: 0;
-    }
-    textarea {
-      width: 100%;
-      font: 12.5px/1.5 var(--mono);
-      resize: vertical;
-    }
+    input, select { padding: 5px 8px; min-width: 0; }
     button {
-      padding: 6px 11px;
+      padding: 5px 10px;
       cursor: pointer;
       font-weight: 500;
       background: var(--surface);
       border-color: var(--line-strong);
-      transition: background 120ms ease, border-color 120ms ease;
     }
     button:hover:not(:disabled) { background: var(--surface-2); }
     button:disabled { opacity: 0.5; cursor: default; }
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--accent-ink);
-    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
     button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-    button.danger {
-      color: var(--danger);
-      border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
-      background: var(--danger-soft);
-    }
-    button.small { padding: 4px 8px; font-size: 12px; }
+    button.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 38%, var(--line)); background: var(--danger-soft); }
+    button.small { padding: 3px 8px; font-size: 11.5px; }
     .banner {
-      margin-top: 12px;
-      padding: 11px 13px;
+      margin-top: 10px;
+      padding: 9px 11px;
       border-radius: var(--radius);
+      font-size: 12px;
+    }
+    .banner.warn { background: var(--warn-soft); color: var(--warn); }
+    .banner.err { background: var(--danger-soft); color: var(--danger); }
+    .banner ol { margin: 5px 0 0 18px; padding: 0; }
+    .banner code { font-family: var(--mono); font-size: 11px; }
+    .card {
+      margin-top: 10px;
+      padding: 10px 12px;
       border: 1px solid var(--line);
+      border-radius: var(--radius);
       background: var(--surface);
-      font-size: 12.5px;
     }
-    .banner.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
-    .banner.err { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
-    .banner ol { margin: 6px 0 0 18px; padding: 0; }
-    .banner li { margin: 4px 0; }
-    .banner code {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      background: color-mix(in srgb, var(--ink) 8%, transparent);
-      padding: 1px 4px;
-      border-radius: 4px;
-    }
-    .section { margin-top: 14px; }
-    .section-head {
+    .card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
-    .section-title {
+    .eyebrow {
       margin: 0;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 650;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
     }
-    .provision-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-    .provision-bar input[type="text"] { width: 145px; }
-    .provision-bar select { min-width: 130px; }
-    .check-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12.5px;
-      color: var(--muted);
-      cursor: pointer;
-    }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .grow { flex: 1 1 150px; }
+    .check-label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
     .session-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
-      gap: 9px;
-      margin-top: 9px;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
     }
     .session-card {
-      padding: 10px 12px;
+      padding: 8px 10px;
       border: 1px solid var(--line);
-      border-radius: var(--radius);
+      border-radius: var(--radius-sm);
       background: var(--bg);
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
-    .session-card.selected {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+    .session-card.selected { border-color: var(--accent); }
+    .session-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .session-name { font-family: var(--mono); font-weight: 650; font-size: 12.5px; }
+    .session-meta { font-size: 11.5px; color: var(--muted); }
+    .empty {
+      grid-column: 1 / -1;
+      padding: 9px 11px;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      background: var(--bg);
     }
-    .session-top {
+    .bridge-rows { display: flex; flex-direction: column; gap: 7px; }
+    .bridge-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
     }
-    .session-name { font-weight: 650; font-family: var(--mono); font-size: 13px; }
-    .session-meta { font-size: 12px; color: var(--muted); }
-    .session-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-    .empty {
-      grid-column: 1 / -1;
-      padding: 11px 14px;
-      border: 1px dashed var(--line-strong);
-      border-radius: var(--radius);
-      color: var(--muted);
-      font-size: 12.5px;
-      text-align: center;
-    }
+    .bridge-label { font-size: 11.5px; color: var(--muted); }
+    .bridge-value { font-family: var(--mono); font-size: 12px; font-weight: 600; }
     .tabs {
       display: flex;
       gap: 4px;
-      margin-top: 16px;
+      margin-top: 12px;
       border-bottom: 1px solid var(--line);
       flex-wrap: wrap;
     }
@@ -258,127 +211,64 @@
       border: none;
       border-bottom: 2px solid transparent;
       border-radius: 0;
-      padding: 7px 12px;
+      padding: 6px 10px;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12.5px;
     }
     .tab:hover { background: transparent; color: var(--ink); }
-    .tab.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-      font-weight: 600;
-    }
-    .panel { padding-top: 12px; }
-    .panel[hidden] { display: none; }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 9px;
-    }
-    .grow { flex: 1 1 180px; }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 0;
-    }
-    .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
-    .log-box {
-      margin: 8px 0 0;
-      padding: 11px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--code-bg);
-      color: var(--code-ink);
-      font: 12px/1.5 var(--mono);
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      max-height: 280px;
-      overflow: auto;
-    }
-    .log-box:empty { display: none; }
-    .run-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .run-item {
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+    .panel { padding-top: 10px; }
+    .artifact-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .artifact-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 8px 11px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      cursor: pointer;
-      text-align: left;
-      width: 100%;
-    }
-    .run-item:hover { background: var(--surface-2); }
-    .run-item.active { border-color: var(--accent); }
-    .run-main { min-width: 0; }
-    .run-id { font-family: var(--mono); font-size: 12px; font-weight: 600; }
-    .run-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .artifacts {
-      display: flex;
+      gap: 8px;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .artifact-chip {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--surface);
+      padding: 7px 9px;
       border: 1px solid var(--line);
-    }
-    .note-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-    .url-box {
-      margin-top: 8px;
-      padding: 8px 10px;
       border-radius: var(--radius-sm);
       background: var(--surface);
+    }
+    .artifact-name { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+    .artifact-meta { font-size: 11px; color: var(--muted); }
+    .log-box {
+      margin: 8px 0 0;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font: 11.5px/1.45 var(--mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 180px;
+      overflow: auto;
+    }
+    .log-box:empty { display: none; }
+    .run-strip { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+    .run-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .run-chip.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .status-line { margin-top: 7px; font-size: 12px; color: var(--muted); min-height: 16px; }
+    .status-line.err { color: var(--danger); }
+    .url-box {
+      margin-top: 7px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
       border: 1px solid var(--line);
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 11px;
       word-break: break-all;
     }
-    .status-line {
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--muted);
-      min-height: 18px;
-    }
-    .status-line.err { color: var(--danger); }
-    .table-wrap {
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      overflow: auto;
-      max-height: 220px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-    }
-    th, td {
-      padding: 6px 10px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-      font-family: var(--mono);
-    }
-    th { background: var(--surface); font-family: var(--sans); font-size: 11.5px; color: var(--muted); font-weight: 600; }
-    tr:last-child td { border-bottom: none; }
-    .muted { color: var(--muted); font-size: 12px; }
+    .muted { color: var(--muted); font-size: 11.5px; }
   </style>
 </head>
 <body>
@@ -386,34 +276,61 @@
     <div class="brand">
       <div class="mark" aria-hidden="true">Co</div>
       <div>
-        <h1>Google Colab Runtime</h1>
-        <p class="subtitle">Shared remote CPU, GPU &amp; TPU workbench for this Rho project</p>
+        <h1>Colab Compute Deck</h1>
+        <p class="subtitle">Remote GPU/TPU bridge for Rho Editor, Tables, Charts &amp; Media</p>
       </div>
     </div>
     <div class="topbar-right">
       <span id="auth-pill" class="pill"><span class="dot"></span>Checking CLI…</span>
       <span id="usage-pill" class="pill" hidden></span>
-      <select id="auth-mode" aria-label="Auth strategy" title="Authentication strategy">
-        <option value="auto">Auth: auto</option>
-        <option value="adc">Auth: adc</option>
-        <option value="oauth2">Auth: oauth2</option>
-      </select>
-      <button id="refresh-btn" type="button">Refresh</button>
+      <button id="refresh-btn" class="small" type="button">Sync</button>
     </div>
   </header>
 
   <section id="setup-banner" class="banner warn" hidden></section>
   <section id="error-banner" class="banner err" role="alert" hidden></section>
 
-  <section class="section" aria-label="Active Colab sessions">
-    <div class="section-head">
-      <h2 class="section-title">Active Runtimes</h2>
+  <section class="card" aria-label="Rho Workspace Bridge">
+    <div class="card-head">
+      <h2 class="eyebrow">Connected to Rho Studio</h2>
+      <span id="notes-pill" class="pill" hidden></span>
+    </div>
+    <div class="bridge-rows">
+      <div class="bridge-item">
+        <div>
+          <div class="bridge-label">Script from <strong>Rho Documents</strong> (edit in <code>rho.editor</code>)</div>
+          <div id="script-summary" class="bridge-value">Checking open Studio editors…</div>
+        </div>
+        <div class="row">
+          <select id="editor-pick" aria-label="Choose open script" hidden></select>
+          <input id="manual-script" type="text" placeholder="e.g. train.py" style="width:140px" hidden>
+          <button id="open-editor-btn" class="small" type="button">Open in Editor</button>
+          <button id="run-script-btn" class="primary small" type="button">Run on Colab</button>
+        </div>
+      </div>
+
+      <div id="selection-row" class="bridge-item" hidden>
+        <div>
+          <div class="bridge-label">Live selection from <strong>Rho Tables / Charts</strong></div>
+          <div id="selection-summary" class="bridge-value"></div>
+        </div>
+        <label class="check-label">
+          <input id="pass-selection" type="checkbox" checked>
+          Pass via <code>RHO_SELECTED_ENTITIES</code>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Google Colab Runtimes">
+    <div class="card-head">
+      <h2 class="eyebrow">Colab Runtimes</h2>
       <span id="session-count" class="muted">0 active</span>
     </div>
-    <form id="provision-form" class="provision-bar">
-      <input id="prov-name" type="text" placeholder="session name" value="gpu-1" pattern="[a-z0-9][a-z0-9._-]{0,47}" required aria-label="New session name">
-      <select id="prov-hw" aria-label="Hardware accelerator">
-        <option value="CPU">CPU (Standard)</option>
+    <form id="provision-form" class="row">
+      <input id="prov-name" type="text" value="gpu-1" pattern="[a-z0-9][a-z0-9._-]{0,47}" required style="width:115px" aria-label="Session name">
+      <select id="prov-hw" aria-label="Hardware">
+        <option value="CPU">CPU</option>
         <option value="GPU:T4" selected>GPU · T4</option>
         <option value="GPU:L4">GPU · L4</option>
         <option value="GPU:G4">GPU · G4</option>
@@ -423,114 +340,56 @@
         <option value="TPU:V6E1">TPU · V6E1</option>
       </select>
       <label class="check-label"><input id="prov-highmem" type="checkbox">High RAM</label>
-      <button id="prov-btn" class="primary" type="submit">Start runtime</button>
+      <button id="prov-btn" class="primary small" type="submit">Start runtime</button>
     </form>
     <div id="session-list" class="session-grid"></div>
     <div id="session-inspect" class="url-box" hidden></div>
   </section>
 
-  <nav class="tabs" role="tablist" aria-label="Workbench sections">
-    <button class="tab active" role="tab" aria-selected="true" data-tab="run">Run &amp; Console</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="history">Runs &amp; Logs</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="files">Remote Files</button>
+  <nav class="tabs" role="tablist" aria-label="Colab deck tabs">
+    <button class="tab active" role="tab" aria-selected="true" data-tab="artifacts">Runs &amp; Rho Artifacts</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="remote">Remote /content</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="tools">Packages &amp; Export</button>
   </nav>
 
-  <section id="tab-run" class="panel" role="tabpanel">
+  <section id="tab-artifacts" class="panel" role="tabpanel">
     <div class="row">
-      <div class="field">
-        <label for="exec-session">Target session</label>
-        <input id="exec-session" type="text" value="gpu-1" placeholder="e.g. gpu-1" style="width:150px">
-      </div>
-      <div class="field">
-        <label for="exec-mode">Input source</label>
-        <select id="exec-mode">
-          <option value="code">Inline Python</option>
-          <option value="file">Project script (.py / .ipynb)</option>
-          <option value="ephemeral">Ephemeral colab run (auto-stop)</option>
-        </select>
-      </div>
-      <div class="field grow" id="file-field" hidden>
-        <label for="exec-file">Project-relative file path</label>
-        <input id="exec-file" type="text" placeholder="scripts/train.py">
-      </div>
-    </div>
-
-    <div id="code-field" class="field" style="margin-bottom:9px">
-      <label for="exec-code">Python code (persistent kernel state survives across runs)</label>
-      <textarea id="exec-code" rows="3" spellcheck="false">import platform, os
-print("Host:", platform.node(), "CWD:", os.getcwd())
-try:
-    import torch
-    print("CUDA:", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")
-except Exception as e:
-    print("Torch:", e)</textarea>
-    </div>
-
-    <div class="row">
-      <label class="check-label"><input id="exec-img" type="checkbox" checked>Capture matplotlib plot PNG</label>
-      <label class="check-label"><input id="exec-unsaved" type="checkbox">Allow unsaved Rho buffer</label>
-      <button id="exec-btn" class="primary" type="button">Run on Colab</button>
+      <label class="check-label"><input id="exec-img" type="checkbox" checked>Capture matplotlib PNG → <code>rho.media</code></label>
+      <label class="check-label"><input id="exec-unsaved" type="checkbox">Allow unsaved buffer</label>
       <button id="stop-run-btn" class="danger small" type="button" hidden>Stop local client</button>
     </div>
-
-    <div id="active-run-status" class="status-line" role="status">Ready.</div>
-    <div id="active-artifacts" class="artifacts"></div>
-    <pre id="active-log" class="log-box" aria-label="Run output"></pre>
-
-    <div id="flag-box" class="note-box" hidden>
-      <div class="row" style="margin-bottom:6px">
-        <strong style="font-size:12.5px">Hand off to Agent via Rho Sticky Note</strong>
-        <span id="flag-target" class="muted"></span>
-      </div>
-      <div class="row" style="margin-bottom:0">
-        <input id="flag-text" class="grow" type="text" placeholder="e.g. Loss plateaued on T4 — compare lr=1e-4 next">
-        <select id="flag-kind" aria-label="Note kind">
-          <option value="note">Note</option>
-          <option value="question">Question</option>
-          <option value="explanation">Explanation</option>
-        </select>
-        <button id="flag-btn" type="button">Pin sticky note</button>
-      </div>
-    </div>
+    <div id="active-run-status" class="status-line" role="status">Ready. Edit scripts in Rho Editor and open outputs in Rho Table, Scatter, or Media.</div>
+    <div id="registered-artifacts" class="artifact-list"></div>
+    <pre id="active-log" class="log-box" aria-label="Colab run output"></pre>
+    <div id="run-strip" class="run-strip"></div>
   </section>
 
-  <section id="tab-history" class="panel" role="tabpanel" hidden>
-    <div class="row">
-      <span class="muted">Persisted in ordinary project files under <code>colab-runs/</code>.</span>
-      <button id="reload-runs-btn" class="small" type="button">Reload list</button>
-    </div>
-    <div id="run-list" class="run-list"></div>
-  </section>
-
-  <section id="tab-files" class="panel" role="tabpanel" hidden>
-    <div class="row">
-      <input id="files-session" type="text" value="gpu-1" placeholder="session" style="width:130px" aria-label="Session for files">
+  <section id="tab-remote" class="panel" role="tabpanel" hidden>
+    <div class="row" style="margin-bottom:8px">
       <input id="files-remote" class="grow" type="text" value="content" placeholder="Remote path (default: content)" aria-label="Remote path">
-      <button id="ls-btn" type="button">List remote files</button>
+      <button id="ls-btn" class="small" type="button">List /content</button>
     </div>
-    <div id="files-table" class="table-wrap" hidden></div>
-    <div class="row" style="margin-top:12px">
+    <div id="remote-list" class="artifact-list"></div>
+    <div class="row" style="margin-top:9px">
       <select id="xfer-dir" aria-label="Transfer direction">
-        <option value="download">Download remote → project</option>
-        <option value="upload">Upload project → remote</option>
+        <option value="download">Pull → register in Rho Files</option>
+        <option value="upload">Push project file → Colab</option>
       </select>
-      <input id="xfer-remote" class="grow" type="text" placeholder="Remote path, e.g. /content/metrics.json">
-      <input id="xfer-local" class="grow" type="text" placeholder="Project path, e.g. colab-runs/downloads/metrics.json">
-      <button id="xfer-btn" class="primary" type="button">Transfer</button>
+      <input id="xfer-remote" class="grow" type="text" placeholder="/content/metrics.csv">
+      <input id="xfer-local" class="grow" type="text" placeholder="colab-runs/downloads/metrics.csv">
+      <button id="xfer-btn" class="primary small" type="button">Transfer</button>
     </div>
     <div id="xfer-status" class="status-line"></div>
   </section>
 
   <section id="tab-tools" class="panel" role="tabpanel" hidden>
-    <div class="row">
-      <input id="tools-session" type="text" value="gpu-1" placeholder="session" style="width:130px" aria-label="Session for tools">
-      <input id="pkg-input" class="grow" type="text" placeholder="Packages separated by spaces, e.g. einops datasets">
-      <button id="install-btn" class="primary" type="button">Install on VM</button>
+    <div class="row" style="margin-bottom:8px">
+      <input id="pkg-input" class="grow" type="text" placeholder="Packages on VM, e.g. einops datasets">
+      <button id="install-btn" class="primary small" type="button">Install</button>
     </div>
     <div class="row">
-      <input id="export-path" class="grow" type="text" value="colab-runs/exports/session.ipynb" placeholder="Project output path (.ipynb, .md, .jsonl, .txt)">
-      <button id="export-btn" type="button">Export session history</button>
+      <input id="export-path" class="grow" type="text" value="colab-runs/exports/gpu-1.ipynb" placeholder="Export .ipynb or .md into project">
+      <button id="export-btn" class="small" type="button">Export &amp; open in Editor</button>
     </div>
     <div id="tools-status" class="status-line"></div>
   </section>
@@ -540,6 +399,7 @@ except Exception as e:
       authMode: 'auto',
       sessions: [],
       runs: [],
+      workspace: null,
       selectedSession: 'gpu-1',
       activeRunId: null,
       pollTimer: null,
@@ -558,6 +418,10 @@ except Exception as e:
       return receipt.value;
     }
 
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     function showError(msg) {
       const box = $('error-banner');
       if (!msg) { box.hidden = true; box.textContent = ''; return; }
@@ -565,14 +429,72 @@ except Exception as e:
       box.textContent = msg;
     }
 
+    function activeScriptPath() {
+      const openScripts = (state.workspace?.editorDocuments || []).filter((d) => d.isPython);
+      if (openScripts.length) return $('editor-pick').value || openScripts[0].path;
+      return $('manual-script').value.trim();
+    }
+
+    function activeSelection() {
+      return (state.workspace?.selections || [])[0] || null;
+    }
+
     function selectSession(name) {
       if (!name) return;
       state.selectedSession = name;
-      $('exec-session').value = name;
-      $('files-session').value = name;
-      $('tools-session').value = name;
       $('export-path').value = `colab-runs/exports/${name}.ipynb`;
       renderSessions();
+    }
+
+    function renderWorkspaceBridge() {
+      const ws = state.workspace;
+      const docs = ws?.editorDocuments || [];
+      const pyDocs = docs.filter((d) => d.isPython);
+      const pick = $('editor-pick');
+      const manual = $('manual-script');
+      const summary = $('script-summary');
+
+      if (pyDocs.length) {
+        const prev = pick.value;
+        pick.replaceChildren();
+        for (const d of pyDocs) {
+          const opt = document.createElement('option');
+          opt.value = d.path;
+          opt.textContent = d.path + (d.dirty ? ' (unsaved)' : '');
+          pick.append(opt);
+        }
+        if (prev && pyDocs.some((d) => d.path === prev)) pick.value = prev;
+        pick.hidden = pyDocs.length < 2;
+        manual.hidden = true;
+        const chosen = pyDocs.find((d) => d.path === pick.value) || pyDocs[0];
+        summary.textContent = `${chosen.path} · v${chosen.version} · ${chosen.dirty ? 'unsaved edits in Editor' : 'saved'}`;
+      } else {
+        pick.hidden = true;
+        manual.hidden = false;
+        summary.textContent = 'No .py/.ipynb open in Studio — enter a path to open in Rho Editor';
+      }
+
+      const sel = activeSelection();
+      const selRow = $('selection-row');
+      if (sel && sel.entities?.length) {
+        selRow.hidden = false;
+        const preview = sel.entities.slice(0, 4).join(', ') + (sel.entities.length > 4 ? ` (+${sel.entities.length - 4})` : '');
+        $('selection-summary').textContent = `${sel.entities.length} selected in ${sel.path || sel.scope}: ${preview}`;
+      } else {
+        selRow.hidden = true;
+      }
+
+      const notes = ws?.openNotes || [];
+      const notesPill = $('notes-pill');
+      if (notes.length) {
+        notesPill.hidden = false;
+        notesPill.className = 'pill warn';
+        notesPill.textContent = `${notes.length} open Rho note${notes.length > 1 ? 's' : ''}`;
+      } else {
+        notesPill.hidden = true;
+      }
+
+      renderRegisteredArtifacts();
     }
 
     function renderSessions() {
@@ -582,14 +504,13 @@ except Exception as e:
       if (!state.sessions.length) {
         const empty = document.createElement('div');
         empty.className = 'empty';
-        empty.textContent = 'No active Colab runtime. Start a CPU, GPU, or TPU runtime above when ready.';
+        empty.textContent = 'No active Colab runtime. Start CPU, GPU, or TPU above when ready.';
         list.append(empty);
         return;
       }
       for (const s of state.sessions) {
         const card = document.createElement('article');
         card.className = 'session-card' + (s.name === state.selectedSession ? ' selected' : '');
-
         const top = document.createElement('div');
         top.className = 'session-top';
         const title = document.createElement('span');
@@ -605,30 +526,29 @@ except Exception as e:
         meta.textContent = [s.status, s.detail].filter(Boolean).join(' · ') || 'Active remote runtime';
 
         const actions = document.createElement('div');
-        actions.className = 'session-actions';
-
+        actions.className = 'row';
         const useBtn = document.createElement('button');
         useBtn.className = 'small';
         useBtn.type = 'button';
-        useBtn.textContent = s.name === state.selectedSession ? 'Selected' : 'Use';
+        useBtn.textContent = s.name === state.selectedSession ? 'Target' : 'Use';
         useBtn.onclick = () => selectSession(s.name);
 
         const inspectBtn = document.createElement('button');
         inspectBtn.className = 'small';
         inspectBtn.type = 'button';
-        inspectBtn.textContent = 'Inspect & URL';
+        inspectBtn.textContent = 'URL';
         inspectBtn.onclick = () => inspectSession(s.name);
 
         const restartBtn = document.createElement('button');
         restartBtn.className = 'small';
         restartBtn.type = 'button';
-        restartBtn.textContent = 'Restart kernel';
+        restartBtn.textContent = 'Restart';
         restartBtn.onclick = () => controlSession('restart-kernel', s.name);
 
         const stopBtn = document.createElement('button');
         stopBtn.className = 'small danger';
         stopBtn.type = 'button';
-        stopBtn.textContent = state.confirmStop === s.name ? 'Confirm stop VM' : 'Stop VM';
+        stopBtn.textContent = state.confirmStop === s.name ? 'Confirm stop' : 'Stop VM';
         stopBtn.onclick = () => {
           if (state.confirmStop !== s.name) {
             state.confirmStop = s.name;
@@ -638,46 +558,114 @@ except Exception as e:
           state.confirmStop = null;
           controlSession('stop', s.name);
         };
-
         actions.append(useBtn, inspectBtn, restartBtn, stopBtn);
         card.append(top, meta, actions);
         list.append(card);
       }
     }
 
-    function renderRunList() {
-      const container = $('run-list');
-      container.replaceChildren();
-      if (!state.runs.length) {
-        const empty = document.createElement('div');
-        empty.className = 'empty';
-        empty.textContent = 'No tracked runs in this project yet.';
-        container.append(empty);
-        return;
+    function renderRegisteredArtifacts(runRecord = null) {
+      const box = $('registered-artifacts');
+      box.replaceChildren();
+
+      const items = [];
+      const seen = new Set();
+      const addItem = (item) => {
+        const key = `${item.kind}:${item.path}:${item.version || ''}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        items.push(item);
+      };
+
+      for (const r of runRecord?.registeredResources || []) addItem(r);
+      for (const r of (state.workspace?.resources || [])) {
+        if (r.path?.startsWith('colab-runs/') || r.kind === 'table' || r.kind === 'media') {
+          addItem(r);
+        }
       }
-      for (const r of state.runs) {
+      for (const a of runRecord?.artifacts || []) {
+        if (!items.some((i) => i.path === a.path)) {
+          const kind = /\.(png|jpg|jpeg|svg|pdf)$/i.test(a.path) ? 'media' : /\.(csv)$/i.test(a.path) ? 'table' : 'file';
+          addItem({ path: a.path, kind, bytes: a.bytes, version: a.sha256, unregistered: true });
+        }
+      }
+
+      if (!items.length) return;
+      for (const item of items.slice(0, 8)) {
+        const row = document.createElement('div');
+        row.className = 'artifact-row';
+        const left = document.createElement('div');
+        const name = document.createElement('div');
+        name.className = 'artifact-name';
+        name.textContent = item.path;
+        const meta = document.createElement('div');
+        meta.className = 'artifact-meta';
+        meta.textContent = [
+          item.kind,
+          item.rowCount ? `${item.rowCount} rows` : null,
+          item.bytes ? `${item.bytes} B` : null,
+          item.version ? `${String(item.version).slice(0, 10)}…` : null,
+          item.unregistered ? 'not yet registered' : 'registered in Rho Files',
+        ].filter(Boolean).join(' · ');
+        left.append(name, meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'row';
+        const resourceRef = item.id && item.version ? { id: item.id, version: item.version } : undefined;
+
+        if (item.kind === 'media') {
+          const btn = document.createElement('button');
+          btn.className = 'small primary';
+          btn.type = 'button';
+          btn.textContent = 'Open in Rho Media';
+          btn.onclick = () => openInStudio({ target: 'media', path: item.path, resource: resourceRef });
+          actions.append(btn);
+        } else if (item.kind === 'table') {
+          const tblBtn = document.createElement('button');
+          tblBtn.className = 'small primary';
+          tblBtn.type = 'button';
+          tblBtn.textContent = 'Open in Rho Table';
+          tblBtn.onclick = () => openInStudio({ target: 'table', path: item.path, resource: resourceRef });
+          actions.append(tblBtn);
+
+          if ((item.numericColumns || []).length >= 2) {
+            const scBtn = document.createElement('button');
+            scBtn.className = 'small';
+            scBtn.type = 'button';
+            scBtn.textContent = `Plot (${item.numericColumns[0]} vs ${item.numericColumns[1]})`;
+            scBtn.onclick = () => openInStudio({
+              target: 'scatter',
+              path: item.path,
+              resource: resourceRef,
+              x: item.numericColumns[0],
+              y: item.numericColumns[1],
+            });
+            actions.append(scBtn);
+          }
+        } else {
+          const edBtn = document.createElement('button');
+          edBtn.className = 'small';
+          edBtn.type = 'button';
+          edBtn.textContent = 'Open in Rho Editor';
+          edBtn.onclick = () => openInStudio({ target: 'editor', path: item.path });
+          actions.append(edBtn);
+        }
+
+        row.append(left, actions);
+        box.append(row);
+      }
+    }
+
+    function renderRunStrip() {
+      const strip = $('run-strip');
+      strip.replaceChildren();
+      for (const r of state.runs.slice(0, 8)) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'run-item' + (r.runId === state.activeRunId ? ' active' : '');
-        btn.onclick = () => {
-          switchTab('run');
-          loadRun(r.runId);
-        };
-        const main = document.createElement('div');
-        main.className = 'run-main';
-        const id = document.createElement('div');
-        id.className = 'run-id';
-        id.textContent = `${r.runId} · ${r.kind}`;
-        const sub = document.createElement('div');
-        sub.className = 'run-sub';
-        sub.textContent = [r.session, r.file || r.inlinePreview || r.commandSummary, r.startedAt?.slice(0, 19).replace('T', ' ')].filter(Boolean).join(' · ');
-        main.append(id, sub);
-
-        const pill = document.createElement('span');
-        pill.className = 'pill ' + (r.status === 'completed' ? 'ok' : r.status === 'running' ? 'warn' : 'err');
-        pill.textContent = r.status;
-        btn.append(main, pill);
-        container.append(btn);
+        btn.className = 'run-chip' + (r.runId === state.activeRunId ? ' active' : '');
+        btn.textContent = `${r.kind} · ${r.status} · ${r.file || r.session || r.runId.slice(-8)}`;
+        btn.onclick = () => loadRun(r.runId);
+        strip.append(btn);
       }
     }
 
@@ -686,38 +674,26 @@ except Exception as e:
       state.activeRunId = r.runId;
       const line = $('active-run-status');
       line.className = 'status-line' + (r.status === 'failed' || r.status === 'unknown' ? ' err' : '');
-      const parts = [
-        `${r.runId}`,
+      line.textContent = [
+        r.runId,
         `status: ${r.status}`,
         r.session ? `session: ${r.session}` : null,
+        r.selectedEntities?.length ? `entities: ${r.selectedEntities.length}` : null,
         r.exitCode !== null && r.exitCode !== undefined ? `exit ${r.exitCode}` : null,
-        r.error ? r.error : null,
-        r.note ? r.note : null,
-      ].filter(Boolean);
-      line.textContent = parts.join(' · ');
+        r.error || r.note || null,
+      ].filter(Boolean).join(' · ');
 
       $('stop-run-btn').hidden = r.status !== 'running';
-      $('active-log').textContent = payload.log?.text || (r.status === 'running' ? 'Waiting for output…' : '(no output)');
-
-      const artBox = $('active-artifacts');
-      artBox.replaceChildren();
-      for (const a of r.artifacts || []) {
-        const chip = document.createElement('span');
-        chip.className = 'artifact-chip';
-        chip.textContent = `${a.path} (${a.bytes} B · ${a.sha256.slice(0, 10)}…)`;
-        artBox.append(chip);
-      }
-
-      $('flag-box').hidden = false;
-      $('flag-target').textContent = `Anchor: ${(r.artifacts?.[0]?.path) || r.file || payload.manifestPath}`;
+      $('active-log').textContent = payload.log?.text || (r.status === 'running' ? 'Running on Colab…' : '');
+      renderRegisteredArtifacts(r);
+      renderRunStrip();
 
       clearTimeout(state.pollTimer);
       if (r.status === 'running') {
         state.pollTimer = setTimeout(() => loadRun(r.runId), 1200);
       } else {
-        void refreshOverview(false);
+        void syncAll(false);
       }
-      renderRunList();
     }
 
     async function loadRun(runId) {
@@ -729,43 +705,55 @@ except Exception as e:
       }
     }
 
+    async function openInStudio(payload) {
+      showError('');
+      $('active-run-status').textContent = `Opening ${payload.path || payload.target} in official rho.${payload.target}…`;
+      try {
+        const res = await callPlugin('open-in-studio', payload);
+        $('active-run-status').textContent = res.alreadyOpen
+          ? `Already open in Studio (${res.viewId}).`
+          : `Opened in official rho.${payload.target} (${res.viewId}) beside Colab Deck.`;
+        await syncAll(false);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
     async function inspectSession(session) {
       const box = $('session-inspect');
       box.hidden = false;
       box.textContent = `Inspecting ${session}…`;
       try {
         const res = await callPlugin('status', { session, auth: state.authMode, includeUrl: true, includeFiles: false });
-        const lines = [
-          `Session: ${res.session} (${res.status?.state || 'unknown'})`,
-          res.status?.accelerator ? `Hardware: ${res.status.accelerator}` : null,
+        box.textContent = [
+          `Session: ${res.session} (${res.status?.state || 'unknown'}) · ${res.status?.accelerator || 'CPU'}`,
           res.webUrl ? `Colab Web URL: ${res.webUrl}` : null,
-          res.status?.raw ? `\n${res.status.raw}` : null,
-        ].filter(Boolean);
-        box.textContent = lines.join('\n');
+        ].filter(Boolean).join('\n');
       } catch (err) {
-        box.textContent = `Could not inspect ${session}: ${err.message}`;
+        box.textContent = err.message;
       }
     }
 
     async function controlSession(action, session) {
       showError('');
-      $('active-run-status').textContent = `Running ${action} on ${session}…`;
       try {
         const res = await callPlugin('session-control', { action, session, auth: state.authMode });
         $('active-run-status').textContent = `${action} (${session}): ${res.ok ? 'completed' : 'failed'} ${res.output || ''}`.trim();
-        await refreshOverview(true);
+        await syncAll(true);
       } catch (err) {
         showError(err.message);
       }
     }
 
-    async function refreshOverview(showLoading = true) {
-      if (showLoading) {
-        $('refresh-btn').disabled = true;
-      }
+    async function syncAll(showLoading = true) {
+      if (showLoading) $('refresh-btn').disabled = true;
       showError('');
       try {
-        const data = await callPlugin('sessions', { auth: state.authMode, includeUsage: true, runLimit: 25 });
+        const [data, ws] = await Promise.all([
+          callPlugin('sessions', { auth: state.authMode, includeUsage: true, runLimit: 20 }),
+          callPlugin('workspace-context', { compositionId: 'workspace' }).catch(() => null),
+        ]);
+        state.workspace = ws;
         const pill = $('auth-pill');
         const usagePill = $('usage-pill');
         const setup = $('setup-banner');
@@ -781,8 +769,9 @@ except Exception as e:
           pill.innerHTML = '<span class="dot"></span>Sign in required';
           usagePill.hidden = true;
           setup.hidden = false;
-          setup.innerHTML = '<strong>Authenticate google-colab-cli in your local terminal (never inside an Agent):</strong><ol>' + (data.setupSteps || []).map((s) => `<li><code>${escapeHtml(s)}</code></li>`).join('') + '</ol>';
+          setup.innerHTML = '<strong>Authenticate google-colab-cli in your terminal:</strong><ol>' + (data.setupSteps || []).map((s) => `<li><code>${escapeHtml(s)}</code></li>`).join('') + '</ol>';
         } else {
+          if (data.authMode) state.authMode = data.authMode;
           pill.className = 'pill ok';
           const who = data.identity?.email ? `${data.identity.email} · ${data.authMode}` : `Authenticated (${data.authMode})`;
           pill.innerHTML = `<span class="dot"></span>${escapeHtml(who)}`;
@@ -802,7 +791,8 @@ except Exception as e:
         } else {
           renderSessions();
         }
-        renderRunList();
+        renderWorkspaceBridge();
+        renderRunStrip();
         if (data.error) showError(data.error);
       } catch (err) {
         showError(err.message);
@@ -811,37 +801,51 @@ except Exception as e:
       }
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
-    function switchTab(name) {
-      document.querySelectorAll('.tab').forEach((btn) => {
-        const active = btn.dataset.tab === name;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-selected', String(active));
-      });
-      document.querySelectorAll('.panel').forEach((panel) => {
-        panel.hidden = panel.id !== `tab-${name}`;
-      });
-    }
-
     document.querySelectorAll('.tab').forEach((btn) => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
+      btn.onclick = () => {
+        document.querySelectorAll('.tab').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== `tab-${btn.dataset.tab}`; });
+      };
     });
 
-    $('auth-mode').onchange = (e) => {
-      state.authMode = e.target.value;
-      void refreshOverview(true);
+    $('refresh-btn').onclick = () => syncAll(true);
+    $('editor-pick').onchange = () => renderWorkspaceBridge();
+
+    $('open-editor-btn').onclick = () => {
+      const file = activeScriptPath();
+      if (!file) { showError('Enter a project-relative script path first.'); return; }
+      void openInStudio({ target: 'editor', path: file });
     };
 
-    $('refresh-btn').onclick = () => refreshOverview(true);
-    $('reload-runs-btn').onclick = () => refreshOverview(true);
-
-    $('exec-mode').onchange = () => {
-      const mode = $('exec-mode').value;
-      $('code-field').hidden = mode !== 'code';
-      $('file-field').hidden = mode === 'code';
+    $('run-script-btn').onclick = async () => {
+      showError('');
+      const file = activeScriptPath();
+      if (!file) { showError('Open a .py or .ipynb script in Rho Editor (or enter its path) first.'); return; }
+      const sel = activeSelection();
+      const input = {
+        session: state.selectedSession,
+        file,
+        captureImage: $('exec-img').checked,
+        autoRegister: true,
+        allowUnsaved: $('exec-unsaved').checked,
+        auth: state.authMode,
+        waitMs: 12000,
+      };
+      if (sel && $('pass-selection').checked) input.selectionChannel = sel.scope;
+      $('run-script-btn').disabled = true;
+      $('active-run-status').textContent = `Running ${file} on ${state.selectedSession}…`;
+      try {
+        const res = await callPlugin('exec', input);
+        renderActiveRun(res);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        $('run-script-btn').disabled = false;
+      }
     };
 
     $('provision-form').onsubmit = async (e) => {
@@ -865,47 +869,6 @@ except Exception as e:
       }
     };
 
-    $('exec-btn').onclick = async () => {
-      showError('');
-      const mode = $('exec-mode').value;
-      const session = $('exec-session').value.trim();
-      $('exec-btn').disabled = true;
-      $('active-run-status').textContent = 'Submitting to Colab…';
-      try {
-        let payload;
-        if (mode === 'ephemeral') {
-          const hw = $('prov-hw').value;
-          const input = {
-            file: $('exec-file').value.trim(),
-            allowUnsaved: $('exec-unsaved').checked,
-            auth: state.authMode,
-            waitMs: 8000,
-          };
-          if (hw.startsWith('GPU:')) input.gpu = hw.slice(4);
-          if (hw.startsWith('TPU:')) input.tpu = hw.slice(4);
-          payload = await callPlugin('run-ephemeral', input);
-        } else {
-          const input = {
-            session,
-            captureImage: $('exec-img').checked,
-            allowUnsaved: $('exec-unsaved').checked,
-            auth: state.authMode,
-            waitMs: 10000,
-          };
-          if (mode === 'file') input.file = $('exec-file').value.trim();
-          else input.code = $('exec-code').value;
-          payload = await callPlugin('exec', input);
-        }
-        renderActiveRun(payload);
-      } catch (err) {
-        showError(err.message);
-        $('active-run-status').className = 'status-line err';
-        $('active-run-status').textContent = err.message;
-      } finally {
-        $('exec-btn').disabled = false;
-      }
-    };
-
     $('stop-run-btn').onclick = async () => {
       if (!state.activeRunId) return;
       try {
@@ -917,40 +880,43 @@ except Exception as e:
       }
     };
 
-    $('flag-btn').onclick = async () => {
-      if (!state.activeRunId) return;
-      const text = $('flag-text').value.trim();
-      if (!text) return;
-      $('flag-btn').disabled = true;
-      try {
-        const res = await callPlugin('flag-run', {
-          runId: state.activeRunId,
-          text,
-          kind: $('flag-kind').value,
-        });
-        $('flag-text').value = '';
-        $('active-run-status').textContent = `Pinned Rho sticky note (${res.annotation?.annotationId || res.anchor?.kind}). Visible to both you and your Agent.`;
-      } catch (err) {
-        showError(err.message);
-      } finally {
-        $('flag-btn').disabled = false;
-      }
-    };
-
     $('ls-btn').onclick = async () => {
       showError('');
-      const session = $('files-session').value.trim();
       const remotePath = $('files-remote').value.trim() || 'content';
       $('ls-btn').disabled = true;
       try {
-        const res = await callPlugin('files', { session, remotePath, auth: state.authMode });
-        const wrap = $('files-table');
-        wrap.hidden = false;
+        const res = await callPlugin('files', { session: state.selectedSession, remotePath, auth: state.authMode });
+        const box = $('remote-list');
+        box.replaceChildren();
         if (!res.entries.length) {
-          wrap.innerHTML = `<div class="empty">${escapeHtml(res.raw || res.error || 'No files found.')}</div>`;
-        } else {
-          const rows = res.entries.map((e) => `<tr><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.type || e.raw || '')}</td><td>${escapeHtml(e.size || '')}</td></tr>`).join('');
-          wrap.innerHTML = `<table><thead><tr><th>Name</th><th>Detail</th><th>Size</th></tr></thead><tbody>${rows}</tbody></table>`;
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = res.raw || res.error || 'No files found.';
+          box.append(empty);
+          return;
+        }
+        for (const e of res.entries) {
+          const row = document.createElement('div');
+          row.className = 'artifact-row';
+          const label = document.createElement('span');
+          label.className = 'artifact-name';
+          label.textContent = `${e.name} ${e.type ? `(${e.type})` : ''}`;
+          row.append(label);
+          if (e.type !== 'dir' && !e.name.endsWith('/')) {
+            const pullBtn = document.createElement('button');
+            pullBtn.className = 'small';
+            pullBtn.type = 'button';
+            pullBtn.textContent = 'Pull & Register';
+            pullBtn.onclick = () => {
+              const cleanRemote = remotePath.startsWith('/') ? `${remotePath.replace(/\/$/, '')}/${e.name}` : `/${remotePath.replace(/\/$/, '')}/${e.name}`;
+              $('xfer-dir').value = 'download';
+              $('xfer-remote').value = cleanRemote;
+              $('xfer-local').value = `colab-runs/downloads/${e.name}`;
+              $('xfer-btn').click();
+            };
+            row.append(pullBtn);
+          }
+          box.append(row);
         }
       } catch (err) {
         showError(err.message);
@@ -965,15 +931,19 @@ except Exception as e:
       $('xfer-status').textContent = 'Transferring…';
       try {
         const res = await callPlugin('transfer', {
-          session: $('files-session').value.trim(),
+          session: state.selectedSession,
           direction: $('xfer-dir').value,
           remotePath: $('xfer-remote').value.trim(),
           localPath: $('xfer-local').value.trim(),
+          autoRegister: true,
           auth: state.authMode,
           waitMs: 12000,
         });
-        const art = res.run?.artifacts?.[0];
-        $('xfer-status').textContent = `Transfer ${res.run.status} (${res.run.runId})${art ? ` · ${art.path} (${art.bytes} B · ${art.sha256.slice(0, 10)}…)` : ''}`;
+        const reg = res.registeredResources?.[0];
+        $('xfer-status').textContent = reg
+          ? `Pulled and registered as Rho ${reg.resource.kind}: ${reg.resource.path}`
+          : `Transfer ${res.run.status} (${res.run.runId})`;
+        renderActiveRun(res);
       } catch (err) {
         $('xfer-status').textContent = err.message;
       } finally {
@@ -989,7 +959,7 @@ except Exception as e:
       try {
         const res = await callPlugin('session-control', {
           action: 'install',
-          session: $('tools-session').value.trim(),
+          session: state.selectedSession,
           packages,
           auth: state.authMode,
           waitMs: 12000,
@@ -1004,18 +974,21 @@ except Exception as e:
     };
 
     $('export-btn').onclick = async () => {
+      const outputPath = $('export-path').value.trim();
       $('export-btn').disabled = true;
       $('tools-status').textContent = 'Exporting session log…';
       try {
         const res = await callPlugin('session-control', {
           action: 'export-log',
-          session: $('tools-session').value.trim(),
-          outputPath: $('export-path').value.trim(),
+          session: state.selectedSession,
+          outputPath,
           auth: state.authMode,
           waitMs: 12000,
         });
-        const art = res.run?.artifacts?.[0];
-        $('tools-status').textContent = `Export ${res.run.status}${art ? ` → ${art.path} (${art.bytes} B)` : ''}`;
+        $('tools-status').textContent = `Export ${res.run.status} → ${outputPath}`;
+        if (res.run.status === 'completed') {
+          await openInStudio({ target: 'editor', path: outputPath });
+        }
       } catch (err) {
         $('tools-status').textContent = err.message;
       } finally {
@@ -1023,7 +996,7 @@ except Exception as e:
       }
     };
 
-    void refreshOverview(true);
+    void syncAll(true);
   </script>
 </body>
 </html>

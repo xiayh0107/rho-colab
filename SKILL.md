@@ -1,40 +1,37 @@
 ---
 name: colab-runtime
-description: Provision and operate remote Google Colab CPU, GPU, and TPU runtimes from a shared Rho project via google-colab-cli without losing work-state continuity.
+description: Operate remote Google Colab CPU, GPU, and TPU runtimes as a cooperative bridge with Rho's built-in Documents, Files, Tables, Charts, Media, Selections, and Studio layouts.
 ---
 
 # Google Colab Runtime in Rho (`colab.runtime`)
 
-This independent plugin connects a local Rho workspace to remote Google Colab VMs through the official `google-colab-cli` (`colab`). Colab owns the remote Jupyter kernel and VM billing lifecycle; Rho owns the project files, unsaved document buffers, sticky notes, and durable invocation receipts.
+This plugin is intentionally **not** a standalone mini-IDE. It owns only the remote Google Colab VM lifecycle and `google-colab-cli` bridge, while cooperating with Rho's built-in plugins for everything they already own:
 
-## 1. Read before you spend compute
+- **Code editing**: `Documents` (`rho.editor@0.2.0`)
+- **Versioned artifacts & provenance**: `Files` (`resource.register`, `resource.list`)
+- **Tabular inspection & run comparison**: `Tables` (`rho.table@0.2.0`, `data.page`, `data.compare`)
+- **Interactive plotting**: `Charts` (`rho.scatter@0.2.0`)
+- **Image/PDF inspection**: `Media` (`rho.media@0.2.0`, `media.describe`)
+- **Cross-view entity selection**: `Interaction Selection` (`interaction.selection.read`)
+- **Spatial review handoffs**: `Annotations` (native sticky notes on editor lines, table rows, and media regions)
+
+## 1. Read workspace & compute state before spending compute
 1. Call `extension.describe` for `colab.runtime` and keep its 64-character `digest`.
-2. Call `doctor` (read-only) first if CLI/auth health is unknown. It never starts a VM and never prompts interactively.
-   - If `authenticated: false`, stop and ask the user to authenticate in their own terminal (`colab sessions` for OAuth2, or `gcloud auth application-default login` with the `colaboratory` scope for `--auth adc`). Never guess credentials or run interactive OAuth from an Agent.
-3. Call `sessions` (read-only) to inspect existing active VMs, compute-unit balance/burn rate, and tracked `colab-runs/` records. **Reuse an existing compatible session instead of allocating a second billable VM.**
+2. Call `workspace-context` (read-only) to see which `.py`/`.ipynb` scripts are open in `rho.editor`, whether any have unsaved edits, which rows/entities the human selected in `rho.table` / `rho.scatter`, which Colab artifacts are already registered in `Files`, and whether open Rho sticky notes exist.
+3. Call `doctor` and `sessions` (read-only) to verify auth and reuse existing compatible Colab VMs instead of allocating duplicate billable VMs.
 
-## 2. Provision and execute safely
-- **Stable `changeId` for every native write**: `provision`, `exec`, `run-ephemeral`, `transfer`, and `session-control` are billable or state-changing (`effect: "native"`). Always supply a deterministic `changeId`. If a reply is lost or timed out, call `extension.read` or `read-run` — **never replay `provision` or `exec` under a new `changeId`**, or you risk allocating a second GPU VM.
-- **Explicit hardware tiers**:
-  - `provision` accepts `gpu: "T4" | "L4" | "G4" | "A100" | "H100"` or `tpu: "V5E1" | "V6E1"` (omit both for CPU). Confirm with the user before provisioning high-cost accelerators (`A100`, `H100`, `V6E1`) or `highMem: true`.
-  - Always pick a descriptive lowercase `session` name (e.g. `train-t4`).
-- **Persistent remote kernel**: Variables, imports, and GPU memory persist across `exec` calls in the same session. Build state incrementally instead of re-importing or reloading large datasets every call.
-- **Unsaved Rho edits**: `exec` and `run-ephemeral` delegate `document.open` to detect dirty unsaved buffers in Rho before running a local `.py`/`.ipynb` file. Save edits in Rho rather than bypassing with `allowUnsaved: true` unless the disk version is explicitly intended.
-- **Long jobs never block the 30 s worker limit**: Operations spawn a detached local runner writing `colab-runs/<runId>/run.json` and `output.log`. When `run.status === "running"`, poll `read-run` with `{ runId, offset }` until terminal (`completed`, `failed`, `stopped`, or `unknown`).
+## 2. Run scripts & pass live Rho table selections to Colab
+- Use stable `changeId` values for `provision`, `exec`, `run-ephemeral`, `transfer`, `register-artifact`, `open-in-studio`, and `session-control`. After a lost reply, call `extension.read` or `read-run` — never replay `provision` under a new `changeId`.
+- When the human has selected entities in `rho.table` / `rho.scatter` (visible in `workspace-context.selections`), pass `selectionChannel: "linked:<id>@<version>"` to `exec` or `run-ephemeral`. The plugin injects `RHO_SELECTED_ENTITIES` and `RHO_SELECTED_RESOURCE` into the remote Colab kernel via `--env`.
+- `exec` and `run-ephemeral` delegate `document.open` to refuse dirty unsaved buffers in Rho Editor unless `allowUnsaved: true` is explicitly chosen.
 
-## 3. Bring results back into shared Rho work state
-- `exec` captures matplotlib/seaborn plots automatically into `colab-runs/<runId>/plot.png` (with SHA-256 provenance). Inspect them with Rho's native `figure.read` or `visual.read`.
-- Pull remote files from `/content/...` with `transfer` (`direction: "download"`). Every download stays confined to the project directory and writes `provenance.json`.
-- Export a full reproducible notebook from a session with `session-control` (`action: "export-log"`, `outputPath: "colab-runs/exports/<session>.ipynb"`).
-- Pin human/Agent handoff notes directly onto a run's plot or script with `flag-run` (delegates `annotation.create` and `graph.read`).
+## 3. Register outputs in Rho Files and open official Studio views
+- `exec` (captured matplotlib PNGs) and `transfer` (`direction: "download"` for `.csv`, flat JSON-rows, `.png`, `.jpg`, `.svg`, `.pdf`) automatically call `resource.register` at the exact SHA-256 `expectedDigest`.
+- Call `open-in-studio` (`target: "editor" | "table" | "media" | "scatter"`) to place official Rho views beside the Colab Compute Deck without discarding existing panes:
+  - `target: "table"` opens AG Grid (`rho.table@0.2.0`), immediately enabling sorting, filtering, row selection, and `data.compare` across two Colab runs.
+  - `target: "scatter"` opens linked `rho.scatter@0.2.0` over numeric columns.
+  - `target: "media"` opens `rho.media@0.2.0` for captured plots.
+  - `target: "editor"` opens project scripts or exported `.ipynb`/`.md` logs in `rho.editor@0.2.0`.
 
 ## 4. Release compute when done
-- Call `session-control` with `{ action: "stop", session }` as soon as GPU work finishes, or use `run-ephemeral` (which tears down the VM automatically unless `keep: true`).
-- Note that `stop-run` only terminates the local CLI client process; it does **not** release the remote Colab VM.
-
-## 5. Open the workbench in Studio
-To place the Colab workbench beside Notebook, Files, or Editor in Studio, call `composition.read`, then conditionally call `composition.apply` with a leaf view:
-- `component`: `"rho.extension.html"`
-- `version`: `"1"`
-- `bindings`: `{}`
-- `props`: `{ "title": "Colab Runtime", "pluginId": "colab.runtime", "expectedDigest": "<64-char digest>", "entryId": "workbench" }`
+- Call `session-control` with `{ action: "stop", session }` as soon as GPU work finishes (or use `run-ephemeral`). `stop-run` stops only the local CLI client and never releases the remote VM.
