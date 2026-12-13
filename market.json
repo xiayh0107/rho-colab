@@ -5,9 +5,9 @@
     {
       "id": "colab.runtime",
       "title": "Google Colab Runtime",
-      "version": "0.1.0",
-      "description": "Provision, inspect, and run code or scripts on remote Google Colab CPU, GPU (T4/L4/G4/A100/H100), and TPU (V5E1/V6E1) runtimes from a shared Rho project via google-colab-cli.",
-      "source": "git+https://github.com/xiayh0107/rho-colab.git#9d45d24742ef1e1fc06eb170529b5505916c9c0e",
+      "version": "0.2.0",
+      "description": "Cooperative Google Colab CPU/GPU/TPU compute bridge for Rho: runs scripts from rho.editor, injects live rho.table/rho.scatter selections into remote GPUs, and auto-registers pulled CSVs & plots into Rho Files, Tables, Charts, and Media.",
+      "source": "git+https://github.com/xiayh0107/rho-colab.git#446b06ebf7de50ec67ebdbc1f3fc8cd7f1192826",
       "repository": "https://github.com/xiayh0107/rho-colab",
       "needs": "google-colab-cli (`uv tool install google-colab-cli`) and a locally authenticated Google Colab account (OAuth2 or gcloud ADC).",
       "keywords": [
