@@ -1,0 +1,21 @@
+name: Plugin CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run plugin unit tests
+        run: npm test
+      - name: Check package with Rho plugin checker
+        run: npx --yes @rho-workspace/rho@latest plugin check .
+      - name: Verify npm pack without lifecycle scripts
+        run: npm pack --ignore-scripts

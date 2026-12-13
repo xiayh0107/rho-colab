@@ -1,0 +1,43 @@
+{
+  "name": "rho-plugin-colab",
+  "version": "0.1.0",
+  "description": "Connect Google Colab CPU, GPU, and TPU runtimes to a Rho workspace via google-colab-cli.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Yonghe Xia <xiayonghe@westlake.edu.cn>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiayh0107/rho-colab.git"
+  },
+  "homepage": "https://github.com/xiayh0107/rho-colab#readme",
+  "bugs": {
+    "url": "https://github.com/xiayh0107/rho-colab/issues"
+  },
+  "keywords": [
+    "rho",
+    "rho-plugin",
+    "google-colab",
+    "colab",
+    "gpu",
+    "tpu",
+    "remote-compute"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "rhoPlugin": "rho-plugin.json",
+  "files": [
+    "rho-plugin.json",
+    "host.mjs",
+    "runner.mjs",
+    "colab-cli.mjs",
+    "view.html",
+    "SKILL.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "rho plugin check ."
+  }
+}

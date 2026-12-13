@@ -1,0 +1,503 @@
+{
+  "apiVersion": 1,
+  "id": "colab.runtime",
+  "title": "Google Colab Runtime",
+  "description": "Provision, inspect, and run code or scripts on remote Google Colab CPU, GPU, and TPU runtimes from a shared Rho project using google-colab-cli.",
+  "host": "host.mjs",
+  "operations": [
+    {
+      "id": "doctor",
+      "title": "Check Colab CLI & auth",
+      "description": "Cold-check google-colab-cli availability, non-interactive OAuth2/ADC authentication state, compute-unit balance, and tracked local runs without starting any VM.",
+      "effect": "read",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "sessions",
+      "title": "List Colab sessions",
+      "description": "Read active Google Colab sessions, compute-unit usage rate/balance, and tracked project runs without provisioning any VM.",
+      "effect": "read",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          },
+          "includeUsage": {
+            "type": "boolean",
+            "default": true
+          },
+          "runLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "status",
+      "title": "Inspect one session",
+      "description": "Inspect hardware, IDLE/BUSY status, attachable Colab web URL, and optional remote /content file listing for one active session.",
+      "effect": "read",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$",
+            "examples": ["gpu-1"]
+          },
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          },
+          "includeUrl": {
+            "type": "boolean",
+            "default": true
+          },
+          "includeFiles": {
+            "type": "boolean",
+            "default": false
+          },
+          "remotePath": {
+            "type": "string",
+            "maxLength": 512,
+            "default": "content"
+          }
+        },
+        "required": ["session"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "provision",
+      "title": "Start Colab runtime",
+      "description": "Allocate a named Google Colab CPU, GPU, or TPU runtime. Returns promptly with a tracked runId handle; retain changeId so retries never allocate duplicate VMs.",
+      "effect": "native",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$",
+            "examples": ["gpu-1"]
+          },
+          "gpu": {
+            "type": "string",
+            "enum": ["T4", "L4", "G4", "A100", "H100"]
+          },
+          "tpu": {
+            "type": "string",
+            "enum": ["V5E1", "V6E1"]
+          },
+          "highMem": {
+            "type": "boolean",
+            "default": false
+          },
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          },
+          "waitMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18000,
+            "default": 12000
+          }
+        },
+        "required": ["session"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "exec",
+      "title": "Run code or script on session",
+      "description": "Execute inline Python or a project-relative .py/.ipynb file on an active Colab session. Checks Rho unsaved buffers via document.open before running local scripts, captures plots into colab-runs/, and returns a tracked runId handle.",
+      "effect": "native",
+      "methods": ["document.open"],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$",
+            "examples": ["gpu-1"]
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "examples": ["train.py"]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65536,
+            "examples": ["print('hello from colab')"]
+          },
+          "env": {
+            "type": "object",
+            "maxProperties": 16,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          },
+          "captureImage": {
+            "type": "boolean",
+            "default": true
+          },
+          "timeoutSec": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400,
+            "default": 120
+          },
+          "allowUnsaved": {
+            "type": "boolean",
+            "default": false
+          },
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          },
+          "waitMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18000,
+            "default": 10000
+          }
+        },
+        "required": ["session"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "run-ephemeral",
+      "title": "Run ephemeral Colab job",
+      "description": "Provision a fresh Colab VM, execute a project-relative Python script with arguments, and automatically tear down the VM unless keep is true. Returns a tracked runId handle.",
+      "effect": "native",
+      "methods": ["document.open"],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "examples": ["train.py"]
+          },
+          "args": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "maxLength": 512
+            }
+          },
+          "session": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$"
+          },
+          "gpu": {
+            "type": "string",
+            "enum": ["T4", "L4", "G4", "A100", "H100"]
+          },
+          "tpu": {
+            "type": "string",
+            "enum": ["V5E1", "V6E1"]
+          },
+          "highMem": {
+            "type": "boolean",
+            "default": false
+          },
+          "keep": {
+            "type": "boolean",
+            "default": false
+          },
+          "env": {
+            "type": "object",
+            "maxProperties": 16,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          },
+          "timeoutSec": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 86400,
+            "default": 300
+          },
+          "allowUnsaved": {
+            "type": "boolean",
+            "default": false
+          },
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          },
+          "waitMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18000,
+            "default": 5000
+          }
+        },
+        "required": ["file"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "read-run",
+      "title": "Read tracked run & log",
+      "description": "Cold-read one tracked Colab run record, live runner liveness, bounded output log page, and SHA-256 artifact provenance.",
+      "effect": "read",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,80}$",
+            "examples": ["run-example"]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          },
+          "maxBytes": {
+            "type": "integer",
+            "minimum": 256,
+            "maximum": 131072,
+            "default": 32768
+          }
+        },
+        "required": ["runId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "files",
+      "title": "List remote session files",
+      "description": "List files inside a running Google Colab session via colab ls without mutating remote state.",
+      "effect": "read",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$",
+            "examples": ["gpu-1"]
+          },
+          "remotePath": {
+            "type": "string",
+            "maxLength": 512,
+            "default": "content"
+          },
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          }
+        },
+        "required": ["session"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "transfer",
+      "title": "Upload or download project file",
+      "description": "Transfer one file between the project folder and a running Colab session. Downloads record SHA-256 provenance beside the run.",
+      "effect": "native",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$",
+            "examples": ["gpu-1"]
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["upload", "download"],
+            "default": "download"
+          },
+          "localPath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "examples": ["colab-runs/downloads/metrics.json"]
+          },
+          "remotePath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "examples": ["/content/metrics.json"]
+          },
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          },
+          "waitMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18000,
+            "default": 12000
+          }
+        },
+        "required": ["session", "direction", "localPath", "remotePath"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "session-control",
+      "title": "Control session lifecycle",
+      "description": "Stop a billable Colab VM, restart its Jupyter kernel, install Python packages on the VM, or export session history (.ipynb/.md/.jsonl/.txt) into the project.",
+      "effect": "native",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["stop", "restart-kernel", "install", "export-log"],
+            "default": "restart-kernel"
+          },
+          "session": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,47}$",
+            "examples": ["gpu-1"]
+          },
+          "all": {
+            "type": "boolean",
+            "default": false
+          },
+          "packages": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "outputPath": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "examples": ["colab-runs/exports/session.ipynb"]
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "auth": {
+            "type": "string",
+            "enum": ["auto", "oauth2", "adc"],
+            "default": "auto"
+          },
+          "waitMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 18000,
+            "default": 12000
+          }
+        },
+        "required": ["action"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "stop-run",
+      "title": "Stop local run client",
+      "description": "Terminate a still-running local runner process for a tracked runId. Stopping the local CLI client does not release the remote Colab VM.",
+      "effect": "native",
+      "methods": [],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,80}$",
+            "examples": ["run-example"]
+          }
+        },
+        "required": ["runId"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "flag-run",
+      "title": "Pin sticky note on run",
+      "description": "Create a shared Rho sticky note anchored to a Colab run's captured plot, script, or run manifest so both people and Agents can continue from the same observation.",
+      "effect": "native",
+      "methods": ["document.open", "annotation.create", "graph.read"],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,80}$",
+            "examples": ["run-example"]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "examples": ["GPU smoke test passed on T4; ready for full sweep."]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["question", "note", "explanation"],
+            "default": "note"
+          }
+        },
+        "required": ["runId", "text"],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "skills": [
+    {
+      "id": "colab-guide",
+      "title": "Operate Google Colab from Rho",
+      "file": "SKILL.md"
+    }
+  ],
+  "views": [
+    {
+      "id": "workbench",
+      "title": "Colab Runtime",
+      "file": "view.html"
+    }
+  ]
+}

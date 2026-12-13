@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Google Colab Runtime</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --surface: #f7f8f7;
+      --surface-2: #eff2f0;
+      --ink: #1d2724;
+      --muted: #5c6a65;
+      --line: #dde3e0;
+      --line-strong: #c4cec9;
+      --accent: #1d6b52;
+      --accent-hover: #175742;
+      --accent-soft: #e4f2ec;
+      --accent-ink: #ffffff;
+      --warn: #9a5b13;
+      --warn-soft: #fdf3e3;
+      --danger: #b43c35;
+      --danger-soft: #fbeceb;
+      --code-bg: #161d1b;
+      --code-ink: #e4ece9;
+      --radius: 10px;
+      --radius-sm: 7px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #151918;
+        --surface: #1c2220;
+        --surface-2: #242b29;
+        --ink: #e8eeec;
+        --muted: #9aa8a3;
+        --line: #2c3532;
+        --line-strong: #3d4945;
+        --accent: #38a67f;
+        --accent-hover: #46ba91;
+        --accent-soft: #1a352c;
+        --accent-ink: #0c1713;
+        --warn: #ebb25c;
+        --warn-soft: #312615;
+        --danger: #eb726a;
+        --danger-soft: #381e1d;
+        --code-bg: #0f1312;
+        --code-ink: #dfe9e5;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      padding: 14px 16px 18px;
+      font: 13.5px/1.45 var(--sans);
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      flex: none;
+    }
+    h1 { margin: 0; font-size: 15.5px; font-weight: 650; letter-spacing: -0.01em; }
+    .subtitle { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+    }
+    .pill.ok { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 500; }
+    .pill.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); font-weight: 500; }
+    .pill.err { background: var(--danger-soft); border-color: transparent; color: var(--danger); font-weight: 500; }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      flex: none;
+    }
+    button, input, select, textarea {
+      font: inherit;
+      color: var(--ink);
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+    }
+    input, select, textarea {
+      padding: 6px 9px;
+      min-width: 0;
+    }
+    textarea {
+      width: 100%;
+      font: 12.5px/1.5 var(--mono);
+      resize: vertical;
+    }
+    button {
+      padding: 6px 11px;
+      cursor: pointer;
+      font-weight: 500;
+      background: var(--surface);
+      border-color: var(--line-strong);
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    button:hover:not(:disabled) { background: var(--surface-2); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.danger {
+      color: var(--danger);
+      border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+      background: var(--danger-soft);
+    }
+    button.small { padding: 4px 8px; font-size: 12px; }
+    .banner {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-size: 12.5px;
+    }
+    .banner.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+    .banner.err { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+    .banner ol { margin: 6px 0 0 18px; padding: 0; }
+    .banner li { margin: 4px 0; }
+    .banner code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: color-mix(in srgb, var(--ink) 8%, transparent);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .section { margin-top: 14px; }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .provision-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .provision-bar input[type="text"] { width: 145px; }
+    .provision-bar select { min-width: 130px; }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .session-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 9px;
+      margin-top: 9px;
+    }
+    .session-card {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .session-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+    .session-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .session-name { font-weight: 650; font-family: var(--mono); font-size: 13px; }
+    .session-meta { font-size: 12px; color: var(--muted); }
+    .session-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .empty {
+      grid-column: 1 / -1;
+      padding: 11px 14px;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-top: 16px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 7px 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .tab:hover { background: transparent; color: var(--ink); }
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+    .panel { padding-top: 12px; }
+    .panel[hidden] { display: none; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+    .grow { flex: 1 1 180px; }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .log-box {
+      margin: 8px 0 0;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font: 12px/1.5 var(--mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 280px;
+      overflow: auto;
+    }
+    .log-box:empty { display: none; }
+    .run-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .run-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .run-item:hover { background: var(--surface-2); }
+    .run-item.active { border-color: var(--accent); }
+    .run-main { min-width: 0; }
+    .run-id { font-family: var(--mono); font-size: 12px; font-weight: 600; }
+    .run-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .artifacts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .artifact-chip {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .note-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .url-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      word-break: break-all;
+    }
+    .status-line {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .status-line.err { color: var(--danger); }
+    .table-wrap {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      overflow: auto;
+      max-height: 220px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-family: var(--mono);
+    }
+    th { background: var(--surface); font-family: var(--sans); font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">Co</div>
+      <div>
+        <h1>Google Colab Runtime</h1>
+        <p class="subtitle">Shared remote CPU, GPU &amp; TPU workbench for this Rho project</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="auth-pill" class="pill"><span class="dot"></span>Checking CLI…</span>
+      <span id="usage-pill" class="pill" hidden></span>
+      <select id="auth-mode" aria-label="Auth strategy" title="Authentication strategy">
+        <option value="auto">Auth: auto</option>
+        <option value="adc">Auth: adc</option>
+        <option value="oauth2">Auth: oauth2</option>
+      </select>
+      <button id="refresh-btn" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <section id="setup-banner" class="banner warn" hidden></section>
+  <section id="error-banner" class="banner err" role="alert" hidden></section>
+
+  <section class="section" aria-label="Active Colab sessions">
+    <div class="section-head">
+      <h2 class="section-title">Active Runtimes</h2>
+      <span id="session-count" class="muted">0 active</span>
+    </div>
+    <form id="provision-form" class="provision-bar">
+      <input id="prov-name" type="text" placeholder="session name" value="gpu-1" pattern="[a-z0-9][a-z0-9._-]{0,47}" required aria-label="New session name">
+      <select id="prov-hw" aria-label="Hardware accelerator">
+        <option value="CPU">CPU (Standard)</option>
+        <option value="GPU:T4" selected>GPU · T4</option>
+        <option value="GPU:L4">GPU · L4</option>
+        <option value="GPU:G4">GPU · G4</option>
+        <option value="GPU:A100">GPU · A100</option>
+        <option value="GPU:H100">GPU · H100</option>
+        <option value="TPU:V5E1">TPU · V5E1</option>
+        <option value="TPU:V6E1">TPU · V6E1</option>
+      </select>
+      <label class="check-label"><input id="prov-highmem" type="checkbox">High RAM</label>
+      <button id="prov-btn" class="primary" type="submit">Start runtime</button>
+    </form>
+    <div id="session-list" class="session-grid"></div>
+    <div id="session-inspect" class="url-box" hidden></div>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Workbench sections">
+    <button class="tab active" role="tab" aria-selected="true" data-tab="run">Run &amp; Console</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="history">Runs &amp; Logs</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="files">Remote Files</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="tools">Packages &amp; Export</button>
+  </nav>
+
+  <section id="tab-run" class="panel" role="tabpanel">
+    <div class="row">
+      <div class="field">
+        <label for="exec-session">Target session</label>
+        <input id="exec-session" type="text" value="gpu-1" placeholder="e.g. gpu-1" style="width:150px">
+      </div>
+      <div class="field">
+        <label for="exec-mode">Input source</label>
+        <select id="exec-mode">
+          <option value="code">Inline Python</option>
+          <option value="file">Project script (.py / .ipynb)</option>
+          <option value="ephemeral">Ephemeral colab run (auto-stop)</option>
+        </select>
+      </div>
+      <div class="field grow" id="file-field" hidden>
+        <label for="exec-file">Project-relative file path</label>
+        <input id="exec-file" type="text" placeholder="scripts/train.py">
+      </div>
+    </div>
+
+    <div id="code-field" class="field" style="margin-bottom:9px">
+      <label for="exec-code">Python code (persistent kernel state survives across runs)</label>
+      <textarea id="exec-code" rows="3" spellcheck="false">import platform, os
+print("Host:", platform.node(), "CWD:", os.getcwd())
+try:
+    import torch
+    print("CUDA:", torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")
+except Exception as e:
+    print("Torch:", e)</textarea>
+    </div>
+
+    <div class="row">
+      <label class="check-label"><input id="exec-img" type="checkbox" checked>Capture matplotlib plot PNG</label>
+      <label class="check-label"><input id="exec-unsaved" type="checkbox">Allow unsaved Rho buffer</label>
+      <button id="exec-btn" class="primary" type="button">Run on Colab</button>
+      <button id="stop-run-btn" class="danger small" type="button" hidden>Stop local client</button>
+    </div>
+
+    <div id="active-run-status" class="status-line" role="status">Ready.</div>
+    <div id="active-artifacts" class="artifacts"></div>
+    <pre id="active-log" class="log-box" aria-label="Run output"></pre>
+
+    <div id="flag-box" class="note-box" hidden>
+      <div class="row" style="margin-bottom:6px">
+        <strong style="font-size:12.5px">Hand off to Agent via Rho Sticky Note</strong>
+        <span id="flag-target" class="muted"></span>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <input id="flag-text" class="grow" type="text" placeholder="e.g. Loss plateaued on T4 — compare lr=1e-4 next">
+        <select id="flag-kind" aria-label="Note kind">
+          <option value="note">Note</option>
+          <option value="question">Question</option>
+          <option value="explanation">Explanation</option>
+        </select>
+        <button id="flag-btn" type="button">Pin sticky note</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-history" class="panel" role="tabpanel" hidden>
+    <div class="row">
+      <span class="muted">Persisted in ordinary project files under <code>colab-runs/</code>.</span>
+      <button id="reload-runs-btn" class="small" type="button">Reload list</button>
+    </div>
+    <div id="run-list" class="run-list"></div>
+  </section>
+
+  <section id="tab-files" class="panel" role="tabpanel" hidden>
+    <div class="row">
+      <input id="files-session" type="text" value="gpu-1" placeholder="session" style="width:130px" aria-label="Session for files">
+      <input id="files-remote" class="grow" type="text" value="content" placeholder="Remote path (default: content)" aria-label="Remote path">
+      <button id="ls-btn" type="button">List remote files</button>
+    </div>
+    <div id="files-table" class="table-wrap" hidden></div>
+    <div class="row" style="margin-top:12px">
+      <select id="xfer-dir" aria-label="Transfer direction">
+        <option value="download">Download remote → project</option>
+        <option value="upload">Upload project → remote</option>
+      </select>
+      <input id="xfer-remote" class="grow" type="text" placeholder="Remote path, e.g. /content/metrics.json">
+      <input id="xfer-local" class="grow" type="text" placeholder="Project path, e.g. colab-runs/downloads/metrics.json">
+      <button id="xfer-btn" class="primary" type="button">Transfer</button>
+    </div>
+    <div id="xfer-status" class="status-line"></div>
+  </section>
+
+  <section id="tab-tools" class="panel" role="tabpanel" hidden>
+    <div class="row">
+      <input id="tools-session" type="text" value="gpu-1" placeholder="session" style="width:130px" aria-label="Session for tools">
+      <input id="pkg-input" class="grow" type="text" placeholder="Packages separated by spaces, e.g. einops datasets">
+      <button id="install-btn" class="primary" type="button">Install on VM</button>
+    </div>
+    <div class="row">
+      <input id="export-path" class="grow" type="text" value="colab-runs/exports/session.ipynb" placeholder="Project output path (.ipynb, .md, .jsonl, .txt)">
+      <button id="export-btn" type="button">Export session history</button>
+    </div>
+    <div id="tools-status" class="status-line"></div>
+  </section>
+
+  <script>
+    const state = {
+      authMode: 'auto',
+      sessions: [],
+      runs: [],
+      selectedSession: 'gpu-1',
+      activeRunId: null,
+      pollTimer: null,
+      confirmStop: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    async function callPlugin(operation, input = {}, changeId) {
+      const receipt = changeId
+        ? await rho.call(operation, input, changeId)
+        : await rho.call(operation, input);
+      if (!receipt || receipt.state !== 'completed') {
+        throw new Error(receipt?.error || `Operation ${operation} ended with state: ${receipt?.state || 'unknown'}`);
+      }
+      return receipt.value;
+    }
+
+    function showError(msg) {
+      const box = $('error-banner');
+      if (!msg) { box.hidden = true; box.textContent = ''; return; }
+      box.hidden = false;
+      box.textContent = msg;
+    }
+
+    function selectSession(name) {
+      if (!name) return;
+      state.selectedSession = name;
+      $('exec-session').value = name;
+      $('files-session').value = name;
+      $('tools-session').value = name;
+      $('export-path').value = `colab-runs/exports/${name}.ipynb`;
+      renderSessions();
+    }
+
+    function renderSessions() {
+      const list = $('session-list');
+      list.replaceChildren();
+      $('session-count').textContent = `${state.sessions.length} active`;
+      if (!state.sessions.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No active Colab runtime. Start a CPU, GPU, or TPU runtime above when ready.';
+        list.append(empty);
+        return;
+      }
+      for (const s of state.sessions) {
+        const card = document.createElement('article');
+        card.className = 'session-card' + (s.name === state.selectedSession ? ' selected' : '');
+
+        const top = document.createElement('div');
+        top.className = 'session-top';
+        const title = document.createElement('span');
+        title.className = 'session-name';
+        title.textContent = s.name;
+        const badge = document.createElement('span');
+        badge.className = 'pill ok';
+        badge.textContent = s.accelerator || 'CPU';
+        top.append(title, badge);
+
+        const meta = document.createElement('div');
+        meta.className = 'session-meta';
+        meta.textContent = [s.status, s.detail].filter(Boolean).join(' · ') || 'Active remote runtime';
+
+        const actions = document.createElement('div');
+        actions.className = 'session-actions';
+
+        const useBtn = document.createElement('button');
+        useBtn.className = 'small';
+        useBtn.type = 'button';
+        useBtn.textContent = s.name === state.selectedSession ? 'Selected' : 'Use';
+        useBtn.onclick = () => selectSession(s.name);
+
+        const inspectBtn = document.createElement('button');
+        inspectBtn.className = 'small';
+        inspectBtn.type = 'button';
+        inspectBtn.textContent = 'Inspect & URL';
+        inspectBtn.onclick = () => inspectSession(s.name);
+
+        const restartBtn = document.createElement('button');
+        restartBtn.className = 'small';
+        restartBtn.type = 'button';
+        restartBtn.textContent = 'Restart kernel';
+        restartBtn.onclick = () => controlSession('restart-kernel', s.name);
+
+        const stopBtn = document.createElement('button');
+        stopBtn.className = 'small danger';
+        stopBtn.type = 'button';
+        stopBtn.textContent = state.confirmStop === s.name ? 'Confirm stop VM' : 'Stop VM';
+        stopBtn.onclick = () => {
+          if (state.confirmStop !== s.name) {
+            state.confirmStop = s.name;
+            renderSessions();
+            return;
+          }
+          state.confirmStop = null;
+          controlSession('stop', s.name);
+        };
+
+        actions.append(useBtn, inspectBtn, restartBtn, stopBtn);
+        card.append(top, meta, actions);
+        list.append(card);
+      }
+    }
+
+    function renderRunList() {
+      const container = $('run-list');
+      container.replaceChildren();
+      if (!state.runs.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No tracked runs in this project yet.';
+        container.append(empty);
+        return;
+      }
+      for (const r of state.runs) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'run-item' + (r.runId === state.activeRunId ? ' active' : '');
+        btn.onclick = () => {
+          switchTab('run');
+          loadRun(r.runId);
+        };
+        const main = document.createElement('div');
+        main.className = 'run-main';
+        const id = document.createElement('div');
+        id.className = 'run-id';
+        id.textContent = `${r.runId} · ${r.kind}`;
+        const sub = document.createElement('div');
+        sub.className = 'run-sub';
+        sub.textContent = [r.session, r.file || r.inlinePreview || r.commandSummary, r.startedAt?.slice(0, 19).replace('T', ' ')].filter(Boolean).join(' · ');
+        main.append(id, sub);
+
+        const pill = document.createElement('span');
+        pill.className = 'pill ' + (r.status === 'completed' ? 'ok' : r.status === 'running' ? 'warn' : 'err');
+        pill.textContent = r.status;
+        btn.append(main, pill);
+        container.append(btn);
+      }
+    }
+
+    function renderActiveRun(payload) {
+      const r = payload.run;
+      state.activeRunId = r.runId;
+      const line = $('active-run-status');
+      line.className = 'status-line' + (r.status === 'failed' || r.status === 'unknown' ? ' err' : '');
+      const parts = [
+        `${r.runId}`,
+        `status: ${r.status}`,
+        r.session ? `session: ${r.session}` : null,
+        r.exitCode !== null && r.exitCode !== undefined ? `exit ${r.exitCode}` : null,
+        r.error ? r.error : null,
+        r.note ? r.note : null,
+      ].filter(Boolean);
+      line.textContent = parts.join(' · ');
+
+      $('stop-run-btn').hidden = r.status !== 'running';
+      $('active-log').textContent = payload.log?.text || (r.status === 'running' ? 'Waiting for output…' : '(no output)');
+
+      const artBox = $('active-artifacts');
+      artBox.replaceChildren();
+      for (const a of r.artifacts || []) {
+        const chip = document.createElement('span');
+        chip.className = 'artifact-chip';
+        chip.textContent = `${a.path} (${a.bytes} B · ${a.sha256.slice(0, 10)}…)`;
+        artBox.append(chip);
+      }
+
+      $('flag-box').hidden = false;
+      $('flag-target').textContent = `Anchor: ${(r.artifacts?.[0]?.path) || r.file || payload.manifestPath}`;
+
+      clearTimeout(state.pollTimer);
+      if (r.status === 'running') {
+        state.pollTimer = setTimeout(() => loadRun(r.runId), 1200);
+      } else {
+        void refreshOverview(false);
+      }
+      renderRunList();
+    }
+
+    async function loadRun(runId) {
+      try {
+        const payload = await callPlugin('read-run', { runId, offset: 0, maxBytes: 32768 });
+        renderActiveRun(payload);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function inspectSession(session) {
+      const box = $('session-inspect');
+      box.hidden = false;
+      box.textContent = `Inspecting ${session}…`;
+      try {
+        const res = await callPlugin('status', { session, auth: state.authMode, includeUrl: true, includeFiles: false });
+        const lines = [
+          `Session: ${res.session} (${res.status?.state || 'unknown'})`,
+          res.status?.accelerator ? `Hardware: ${res.status.accelerator}` : null,
+          res.webUrl ? `Colab Web URL: ${res.webUrl}` : null,
+          res.status?.raw ? `\n${res.status.raw}` : null,
+        ].filter(Boolean);
+        box.textContent = lines.join('\n');
+      } catch (err) {
+        box.textContent = `Could not inspect ${session}: ${err.message}`;
+      }
+    }
+
+    async function controlSession(action, session) {
+      showError('');
+      $('active-run-status').textContent = `Running ${action} on ${session}…`;
+      try {
+        const res = await callPlugin('session-control', { action, session, auth: state.authMode });
+        $('active-run-status').textContent = `${action} (${session}): ${res.ok ? 'completed' : 'failed'} ${res.output || ''}`.trim();
+        await refreshOverview(true);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function refreshOverview(showLoading = true) {
+      if (showLoading) {
+        $('refresh-btn').disabled = true;
+      }
+      showError('');
+      try {
+        const data = await callPlugin('sessions', { auth: state.authMode, includeUsage: true, runLimit: 25 });
+        const pill = $('auth-pill');
+        const usagePill = $('usage-pill');
+        const setup = $('setup-banner');
+
+        if (!data.installed) {
+          pill.className = 'pill err';
+          pill.innerHTML = '<span class="dot"></span>CLI not installed';
+          usagePill.hidden = true;
+          setup.hidden = false;
+          setup.innerHTML = '<strong>google-colab-cli not found.</strong><ol>' + (data.setupSteps || []).map((s) => `<li><code>${escapeHtml(s)}</code></li>`).join('') + '</ol>';
+        } else if (!data.authenticated) {
+          pill.className = 'pill warn';
+          pill.innerHTML = '<span class="dot"></span>Sign in required';
+          usagePill.hidden = true;
+          setup.hidden = false;
+          setup.innerHTML = '<strong>Authenticate google-colab-cli in your local terminal (never inside an Agent):</strong><ol>' + (data.setupSteps || []).map((s) => `<li><code>${escapeHtml(s)}</code></li>`).join('') + '</ol>';
+        } else {
+          pill.className = 'pill ok';
+          const who = data.identity?.email ? `${data.identity.email} · ${data.authMode}` : `Authenticated (${data.authMode})`;
+          pill.innerHTML = `<span class="dot"></span>${escapeHtml(who)}`;
+          setup.hidden = true;
+          if (data.usage && data.usage.balance !== null) {
+            usagePill.hidden = false;
+            usagePill.textContent = `${data.usage.balance.toFixed(2)} CU · ${(data.usage.ratePerHour ?? 0).toFixed(2)}/hr`;
+          } else {
+            usagePill.hidden = true;
+          }
+        }
+
+        state.sessions = data.sessions || [];
+        state.runs = data.runs || [];
+        if (state.sessions.length && !state.sessions.some((s) => s.name === state.selectedSession)) {
+          selectSession(state.sessions[0].name);
+        } else {
+          renderSessions();
+        }
+        renderRunList();
+        if (data.error) showError(data.error);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        $('refresh-btn').disabled = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach((btn) => {
+        const active = btn.dataset.tab === name;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('.panel').forEach((panel) => {
+        panel.hidden = panel.id !== `tab-${name}`;
+      });
+    }
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    $('auth-mode').onchange = (e) => {
+      state.authMode = e.target.value;
+      void refreshOverview(true);
+    };
+
+    $('refresh-btn').onclick = () => refreshOverview(true);
+    $('reload-runs-btn').onclick = () => refreshOverview(true);
+
+    $('exec-mode').onchange = () => {
+      const mode = $('exec-mode').value;
+      $('code-field').hidden = mode !== 'code';
+      $('file-field').hidden = mode === 'code';
+    };
+
+    $('provision-form').onsubmit = async (e) => {
+      e.preventDefault();
+      showError('');
+      const session = $('prov-name').value.trim();
+      const hw = $('prov-hw').value;
+      const input = { session, auth: state.authMode, highMem: $('prov-highmem').checked, waitMs: 12000 };
+      if (hw.startsWith('GPU:')) input.gpu = hw.slice(4);
+      if (hw.startsWith('TPU:')) input.tpu = hw.slice(4);
+      $('prov-btn').disabled = true;
+      $('active-run-status').textContent = `Provisioning ${session} (${hw})…`;
+      try {
+        const payload = await callPlugin('provision', input);
+        selectSession(session);
+        renderActiveRun(payload);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        $('prov-btn').disabled = false;
+      }
+    };
+
+    $('exec-btn').onclick = async () => {
+      showError('');
+      const mode = $('exec-mode').value;
+      const session = $('exec-session').value.trim();
+      $('exec-btn').disabled = true;
+      $('active-run-status').textContent = 'Submitting to Colab…';
+      try {
+        let payload;
+        if (mode === 'ephemeral') {
+          const hw = $('prov-hw').value;
+          const input = {
+            file: $('exec-file').value.trim(),
+            allowUnsaved: $('exec-unsaved').checked,
+            auth: state.authMode,
+            waitMs: 8000,
+          };
+          if (hw.startsWith('GPU:')) input.gpu = hw.slice(4);
+          if (hw.startsWith('TPU:')) input.tpu = hw.slice(4);
+          payload = await callPlugin('run-ephemeral', input);
+        } else {
+          const input = {
+            session,
+            captureImage: $('exec-img').checked,
+            allowUnsaved: $('exec-unsaved').checked,
+            auth: state.authMode,
+            waitMs: 10000,
+          };
+          if (mode === 'file') input.file = $('exec-file').value.trim();
+          else input.code = $('exec-code').value;
+          payload = await callPlugin('exec', input);
+        }
+        renderActiveRun(payload);
+      } catch (err) {
+        showError(err.message);
+        $('active-run-status').className = 'status-line err';
+        $('active-run-status').textContent = err.message;
+      } finally {
+        $('exec-btn').disabled = false;
+      }
+    };
+
+    $('stop-run-btn').onclick = async () => {
+      if (!state.activeRunId) return;
+      try {
+        const res = await callPlugin('stop-run', { runId: state.activeRunId });
+        $('active-run-status').textContent = res.note;
+        await loadRun(state.activeRunId);
+      } catch (err) {
+        showError(err.message);
+      }
+    };
+
+    $('flag-btn').onclick = async () => {
+      if (!state.activeRunId) return;
+      const text = $('flag-text').value.trim();
+      if (!text) return;
+      $('flag-btn').disabled = true;
+      try {
+        const res = await callPlugin('flag-run', {
+          runId: state.activeRunId,
+          text,
+          kind: $('flag-kind').value,
+        });
+        $('flag-text').value = '';
+        $('active-run-status').textContent = `Pinned Rho sticky note (${res.annotation?.annotationId || res.anchor?.kind}). Visible to both you and your Agent.`;
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        $('flag-btn').disabled = false;
+      }
+    };
+
+    $('ls-btn').onclick = async () => {
+      showError('');
+      const session = $('files-session').value.trim();
+      const remotePath = $('files-remote').value.trim() || 'content';
+      $('ls-btn').disabled = true;
+      try {
+        const res = await callPlugin('files', { session, remotePath, auth: state.authMode });
+        const wrap = $('files-table');
+        wrap.hidden = false;
+        if (!res.entries.length) {
+          wrap.innerHTML = `<div class="empty">${escapeHtml(res.raw || res.error || 'No files found.')}</div>`;
+        } else {
+          const rows = res.entries.map((e) => `<tr><td>${escapeHtml(e.name)}</td><td>${escapeHtml(e.type || e.raw || '')}</td><td>${escapeHtml(e.size || '')}</td></tr>`).join('');
+          wrap.innerHTML = `<table><thead><tr><th>Name</th><th>Detail</th><th>Size</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        $('ls-btn').disabled = false;
+      }
+    };
+
+    $('xfer-btn').onclick = async () => {
+      showError('');
+      $('xfer-btn').disabled = true;
+      $('xfer-status').textContent = 'Transferring…';
+      try {
+        const res = await callPlugin('transfer', {
+          session: $('files-session').value.trim(),
+          direction: $('xfer-dir').value,
+          remotePath: $('xfer-remote').value.trim(),
+          localPath: $('xfer-local').value.trim(),
+          auth: state.authMode,
+          waitMs: 12000,
+        });
+        const art = res.run?.artifacts?.[0];
+        $('xfer-status').textContent = `Transfer ${res.run.status} (${res.run.runId})${art ? ` · ${art.path} (${art.bytes} B · ${art.sha256.slice(0, 10)}…)` : ''}`;
+      } catch (err) {
+        $('xfer-status').textContent = err.message;
+      } finally {
+        $('xfer-btn').disabled = false;
+      }
+    };
+
+    $('install-btn').onclick = async () => {
+      const packages = $('pkg-input').value.trim().split(/\s+/).filter(Boolean);
+      if (!packages.length) return;
+      $('install-btn').disabled = true;
+      $('tools-status').textContent = `Installing ${packages.join(', ')}…`;
+      try {
+        const res = await callPlugin('session-control', {
+          action: 'install',
+          session: $('tools-session').value.trim(),
+          packages,
+          auth: state.authMode,
+          waitMs: 12000,
+        });
+        $('tools-status').textContent = `Install ${res.run.status} (${res.run.runId})`;
+        renderActiveRun(res);
+      } catch (err) {
+        $('tools-status').textContent = err.message;
+      } finally {
+        $('install-btn').disabled = false;
+      }
+    };
+
+    $('export-btn').onclick = async () => {
+      $('export-btn').disabled = true;
+      $('tools-status').textContent = 'Exporting session log…';
+      try {
+        const res = await callPlugin('session-control', {
+          action: 'export-log',
+          session: $('tools-session').value.trim(),
+          outputPath: $('export-path').value.trim(),
+          auth: state.authMode,
+          waitMs: 12000,
+        });
+        const art = res.run?.artifacts?.[0];
+        $('tools-status').textContent = `Export ${res.run.status}${art ? ` → ${art.path} (${art.bytes} B)` : ''}`;
+      } catch (err) {
+        $('tools-status').textContent = err.message;
+      } finally {
+        $('export-btn').disabled = false;
+      }
+    };
+
+    void refreshOverview(true);
+  </script>
+</body>
+</html>
