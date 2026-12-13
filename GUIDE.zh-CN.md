@@ -4,6 +4,10 @@
 
 这份指南写给**第一次在 Rho 里使用 Google Colab 远程算力**的用户。你不需要从头啃完协议说明——直接按你手头的目标选一条路径，跟着每个步骤后面的「**验证一下**」边做边确认，5 分钟内就能在本地 Rho Studio 里跑通第一张 Colab GPU 卡。
 
+![rho-colab 在 Rho Studio 中的多插件联动演示动图](docs/assets/colab-studio-tour.gif)
+
+*5 分钟后你将拥有的同屏体验：左屏官方 `rho.editor` 改脚本（带原生便签）、右上 `Colab Compute Deck` 控卡与感知表格选区、右下官方 `rho.table` / `rho.media` / `rho.scatter` 实时展示远程 Tesla T4 产出。*
+
 ---
 
 ## 一、先选你的起点（按你现在的场景跳转）
@@ -108,7 +112,9 @@ rho plugin market install <上一步返回的 MARKET_ID> colab.runtime
 rho plugin add 'git+https://github.com/xiayh0107/rho-colab.git#446b06ebf7de50ec67ebdbc1f3fc8cd7f1192826'
 ```
 
-> **验证一下**：在 Studio 打开 **Colab Compute Deck**，右上角同时出现绿色的 **邮箱 + 认证方式胶囊**（例如 `● you@example.com · adc`）以及 **Compute Units 余额胶囊**（例如 `100.00 CU · 0.00/hr`），说明整个环境 100% 就绪——而且此时**还没花 1 分钱算力**。
+> **验证一下**：安装完成后，你会在 **Plugins → Third-party plugins** 看到如下卡片，点右下角 **Open in Studio** 即可打开 **Colab Compute Deck**；顶栏出现绿色的 **邮箱 + 认证方式胶囊** 与 **Compute Units 余额胶囊**（如 `120.50 CU · 0.00/hr`）即说明 100% 就绪——而且此时**还没花 1 分钱算力**。
+
+![在 Rho Plugins 页面通过独立市场安装 Google Colab Runtime](docs/assets/plugins-install-card.png)
 
 ---
 
@@ -176,6 +182,14 @@ plt.show()
    > `Live selection from Rho Tables / Charts: 2 selected in sweep_metrics.csv: trial_03, trial_04`  
    > `☑ Pass via RHO_SELECTED_ENTITIES`
 3. 再点一次 **Run on Colab**——远端 Tesla T4 会直接打印 `selected=['trial_03', 'trial_04']`，只针对你刚在表格里圈出来的两条实验重跑！
+
+![浅色模式多插件同屏：左 rho.editor、右上 Colab Deck 感知 2 条选区、右下 AG Grid 勾选行](docs/assets/studio-overview-light.png)
+
+*上：勾选 AG Grid 中的 `trial_03` 与 `trial_05` 后，Colab Compute Deck 立刻亮起 `2 selected`，勾选即可透传至远端 GPU 内核。*
+
+| 暗色模式 · 官方 `rho.media` 查看真卡 T4 绘图 | 暗色模式 · 官方 `rho.scatter` 联动高亮选中点 |
+| --- | --- |
+| ![暗色模式官方 rho.media 查看 Tesla T4 图表](docs/assets/studio-media-dark.png) | ![暗色模式官方 rho.scatter 联动高亮选中点](docs/assets/studio-scatter-dark.png) |
 
 ### 5. 养成习惯：做完立刻停卡
 在 **Colab Runtimes** 卡片上点击 **Stop VM** → 再次点击 **Confirm stop**，确认右上角消耗速率回到 `0.00/hr`。

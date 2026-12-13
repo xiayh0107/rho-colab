@@ -8,6 +8,14 @@ An independent third-party [Rho](https://github.com/YuLab-SMU/Rho) plugin (`cola
 >
 > **Building your own Rho plugin?** Read the architectural post-mortem and lessons learned in **[DEVLOG.md](DEVLOG.md)** ([中文开发心得 DEVLOG.zh-CN.md](DEVLOG.zh-CN.md)).
 
+![rho-colab cooperative workflow inside Rho Studio: rho.editor + Colab Compute Deck + AG Grid Table + Tesla T4 Media Plot + linked Scatter Plot](docs/assets/colab-studio-tour.gif)
+
+*Multi-pane Rho Studio workflow: edit `sweep_t4.py` in official `rho.editor` (left), manage Colab T4 & live table selections in `Colab Compute Deck` (top-right), and inspect auto-registered GPU outputs in official `rho.table` (AG Grid), `rho.media`, and `rho.scatter` (bottom-right).*
+
+| Light Mode · Editor + Colab Deck + AG Grid (`trial_03`, `trial_05` selected) | Dark Mode · Official `rho.media` (Tesla T4 plot) & `rho.scatter` (linked points) |
+| --- | --- |
+| ![Studio overview in light mode](docs/assets/studio-overview-light.png) | ![Studio media in dark mode](docs/assets/studio-media-dark.png) |
+
 ## How `colab.runtime` cooperates with official Rho plugins
 
 ```text

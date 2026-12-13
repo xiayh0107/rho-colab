@@ -44,6 +44,10 @@
 最终在真实 Chrome Studio 里跑出来的画面彻底变了味儿：
 **左屏 `rho.editor` 改 `sweep_t4.py`（带原生代码行便签）｜右上 `Colab Compute Deck` 看 T4 算力与当前选区｜右下 `rho.table` / `rho.media` / `rho.scatter` 实时展示 T4 产出且三屏联动。**
 
+![v0.2.0 协同架构实景：左 rho.editor、右上 Colab Compute Deck、右下 AG Grid 与选区联动](docs/assets/studio-overview-light.png)
+
+![v0.2.0 暗色模式：官方 rho.scatter 实时高亮与表格同步选中的实验点](docs/assets/studio-scatter-dark.png)
+
 ---
 
 ## 三、六个真机实测才踩出来的硬核坑（避坑清单）

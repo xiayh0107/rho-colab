@@ -31,6 +31,10 @@ In `v0.2.0`, we deleted the fake code editor, deleted the fake sticky-note form,
 That turned the workspace from one lonely iframe into a real cooperative loop:
 **Edit in `rho.editor` → Run on Colab T4 → Inspect in `rho.table` / `rho.media` / `rho.scatter` → Select outlier rows → Re-run only those rows on Colab T4.**
 
+![v0.2.0 cooperative multi-pane Studio: rho.editor + Colab Compute Deck + AG Grid selection](docs/assets/studio-overview-light.png)
+
+![v0.2.0 dark mode: official rho.scatter highlighting selected rows live](docs/assets/studio-scatter-dark.png)
+
 ---
 
 ## 2. Six Real-World Pitfalls We Hit (and How to Avoid Them)

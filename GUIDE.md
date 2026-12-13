@@ -4,6 +4,10 @@
 
 This guide is designed for **Rho users setting up `rho-colab` for the first time**. You do not need to read a protocol manual from start to finish — pick the entry point that matches what you want to accomplish right now, and use the short **"Check it worked"** step after each action to confirm you are on track.
 
+![rho-colab cooperative workflow tour in Rho Studio](docs/assets/colab-studio-tour.gif)
+
+*What you will have running in 5 minutes: official `rho.editor` on the left, `Colab Compute Deck` top-right, and auto-registered Tesla T4 outputs in official `rho.table` (AG Grid), `rho.media`, and `rho.scatter` bottom-right.*
+
 ---
 
 ## 1. Choose Your Path
@@ -97,7 +101,9 @@ rho plugin market install <MARKET_ID> colab.runtime
 rho plugin add 'git+https://github.com/xiayh0107/rho-colab.git#446b06ebf7de50ec67ebdbc1f3fc8cd7f1192826'
 ```
 
-> **Check it worked**: Open **Colab Compute Deck** in Studio. Seeing the green identity pill (`● you@example.com · adc`) and your Compute Units pill (`... CU · 0.00/hr`) confirms everything is wired — with **zero billable VMs started yet**.
+> **Check it worked**: Once installed, **Plugins → Third-party plugins** displays the verified market card below. Click **Open in Studio** and confirm the green identity pill (`● researcher@example.com · ...`) and Compute Units pill (`... CU · 0.00/hr`) appear — with **zero billable VMs started yet**.
+
+![Google Colab Runtime installed from remote market in Rho Plugins](docs/assets/plugins-install-card.png)
 
 ---
 
@@ -162,6 +168,14 @@ Save the file (`⌘S` / `Ctrl+S`) and click **Sync** in **Colab Compute Deck**. 
    > `Live selection from Rho Tables / Charts: 2 selected in sweep_metrics.csv: trial_03, trial_04`  
    > `☑ Pass via RHO_SELECTED_ENTITIES`
 3. Click **Run on Colab** again — the remote GPU prints `selected=['trial_03', 'trial_04']` and re-executes only your chosen subset.
+
+![Multi-pane Rho Studio in light mode: rho.editor + Colab Compute Deck showing live selection + AG Grid table](docs/assets/studio-overview-light.png)
+
+*Selecting `trial_03` and `trial_05` in official `rho.table` immediately surfaces them inside `Colab Compute Deck` for targeted GPU reruns.*
+
+| Dark Mode · Official `rho.media` (Tesla T4 figure) | Dark Mode · Official `rho.scatter` (cross-brushed points) |
+| --- | --- |
+| ![Tesla T4 plot in official rho.media](docs/assets/studio-media-dark.png) | ![Cross-brushed scatter plot in official rho.scatter](docs/assets/studio-scatter-dark.png) |
 
 ### 5. Release your VM when finished
 Click **Stop VM** → **Confirm stop** on the session card and check that your usage pill returns to `0.00/hr`.
